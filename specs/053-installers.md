@@ -1,6 +1,8 @@
 # Spec 053: Installers, built by fynstall
 
-**Status**: IN PROGRESS — both halves built and checked; what remains is the tagged release (v0.45.3) and its CI run carrying the installers.
+## Status: COMPLETE
+
+Both halves built, measured and released in v0.45.3 (2026-12-24).
 
 > **Note**: This work has no associated issue tracker ticket (personal utility).
 
@@ -182,13 +184,14 @@ Windows
       Apps leaving `%APPDATA%\terrariabonker`. Not run from the build side.
 - [x] The Windows job in CI green: run 38297166102 on 4eb3d93, tests, `make installer`
       and the run of each installer. The runner image has `make`.
-- [ ] A tagged release carrying the two installers.
+- [x] A tagged release carrying the two installers: v0.45.3, run 51657480293 green (Test +
+      Lint, Linux, Windows, Create Release), both Windows installers attached.
 
 Linux
-- [ ] `make installer` on Linux leaves both installers in `dist/`, and `make release`
-      and the workflow carry them. Locally done: `make release` leaves the tarball, both
-      installers, their uninstallers and `SHA256SUMS`. The workflow's run is pending
-      the push.
+- [x] `make installer` on Linux leaves both installers in `dist/`, and `make release`
+      and the workflow carry them. `make release` leaves the tarball, both installers,
+      their uninstallers and `SHA256SUMS`; run 51657480293 installed and removed the
+      command-line installer on the runner and attached both Linux installers to v0.45.3.
 - [x] A per-user fynstall install and uninstall on Linux, each checked against what it
       says it will write; the launcher entry shows the icon on KDE Wayland. The install in
       a scratch home wrote exactly what `--dry-run` listed and nothing else but KDE's

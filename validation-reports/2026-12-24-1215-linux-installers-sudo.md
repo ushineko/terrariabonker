@@ -2,7 +2,7 @@
 
 **Date**: 2026-12-24 12:15
 **Commit**: uncommitted (working tree on `main` at 0cee1e1); to be released as v0.45.3
-**Status**: PASSED on Linux; the release's CI run is pending the push.
+**Status**: PASSED on Linux; released as v0.45.3, CI run 51657480293 green on every job.
 **Scope**: spec 053's Linux half — `packaging/arch/PKGBUILD`, `LICENSE`, the Makefile's
 `release` and `pkg-arch`, the build workflow's Linux installer step, `install.sh` and
 `uninstall.sh` — and the elevation path it uncovered: `internal/proc` (Elevate),
@@ -87,5 +87,5 @@ rule goes from failing to working. Status: PASSED
 
 ## Overall
 
-All gates passed on Linux. Pending: the v0.45.3 tag's CI run (both installer jobs and the
-release assets), which closes spec 053's last two criteria.
+All gates passed on Linux, and the v0.45.3 tag's CI run passed (both installer jobs and the
+release assets), closing spec 053.
