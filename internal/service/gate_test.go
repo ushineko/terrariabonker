@@ -558,12 +558,13 @@ func TestAnItemWriteReachesOnlyTheLiveCharacter(t *testing.T) {
 /*
 1.4.6.2 is judged against the numbers its runtime selects (spec 055).
 
-Under wine-mono it selects the 1.4.6.2 entry: compatible, and read-only, so
-every write is still refused. Under .NET Framework it selects the 1.4.5.8
+Under wine-mono it selects the 1.4.6.2 entry: compatible, and only the writes
+checked in play are allowed; the rest are refused even when forced, since force
+overrides the build, not the entry. Under .NET Framework it selects the 1.4.5.8
 numbers, and the build gate calls that incompatible: refused unless forced.
 */
 func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
-	t.Run("wine-mono: compatible, and read-only", func(t *testing.T) {
+	t.Run("wine-mono: compatible, writing only what was checked", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)
 		plantVersionInto(mem, "1.4.6.2")
 		service.WatchRuntime(t, "wine-mono-11.3.0")
@@ -574,7 +575,8 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 		err := svc.RequireCompatible(false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "can only read")
-		require.Error(t, svc.RequireWritable(layout.WritePlayerStats, true), "a forced write")
+		require.NoError(t, svc.RequireWritable(layout.WritePlayerStats, false))
+		require.Error(t, svc.RequireWritable(layout.WriteItemTemplates, true), "a forced write")
 	})
 	t.Run(".NET Framework: incompatible", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)

@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "731644521aa7d8d81a034ce03fa2ebb885485dfac7541b4ba66b38b7e089e86e",
+	require.Equal(t, "359983e8273a830d17ec6ab6196faa9e8490a67ae0bb79cac201df7919327df8",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -252,13 +252,14 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 }
 
 /*
-The 1.4.6.2 entry reads and does not write, and has no cheats, until each is
-checked against the live game (spec 055, phases B and C).
+The 1.4.6.2 entry writes only what has been checked against the live game, and
+has no cheats until each is (spec 055, phases B and C).
 */
 func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	e := mono1462Entry
 	require.False(t, e.Writes)
-	require.Empty(t, e.WriteFeatures)
+	// Only the writes checked in play so far (spec 055, phase B).
+	require.Equal(t, []Feature{WritePlayerStats}, e.WriteFeatures)
 	require.Empty(t, e.Anchors)
 	require.Empty(t, e.Cheats)
 	require.Empty(t, e.Injections)
