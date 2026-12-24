@@ -113,7 +113,10 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       boost −1 → 20, mining well beyond normal reach; Ash Wood Breastplate defense 1 → 6 in
       the tooltip. Each was put back. A swing given alone had never been written
       (`set-item --use-anim`, the item editor); fixed in 0ab102f.
-- [ ] Buffs
+- [x] Buffs (`fishing-buffs`, `potions`), checked 2026-12-24: the arrays read as 44 slots;
+      `fishing-buffs --power --watch` held buff 121 in slot 0 for 30 rounds while the game
+      counted its time down, and the Fishing icon showed. `potions` makes the same write
+      with the buff type taken from the potion's own `buffType` field.
 - [ ] Fishing gear
 - [ ] Selling
 - [ ] Item templates (copy bounds 0x1C–0x138)
