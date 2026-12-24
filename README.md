@@ -614,6 +614,10 @@ Every change worth telling a user about adds a line here under
 heading to the version and its date, and those lines become the release
 notes.
 
+### Unreleased
+
+- Changing only an item's swing animation, in `set-item --use-anim` or the item editor, now takes effect. Before, it reported success and changed nothing unless the use time was changed too.
+
 ### v0.46.0 (2026-12-24)
 
 - Terraria 1.4.6.2 on Linux is recognised and read: the status line, inventory, world, the item and NPC catalog and the recipe book all work. Nothing is changed in the game on 1.4.6.2 yet, and no cheat is offered there; edits and cheats return one at a time in later releases.

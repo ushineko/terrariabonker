@@ -198,3 +198,40 @@ func TestATypedFieldWinsOverTheModifier(t *testing.T) {
 		}
 	}
 }
+
+/*
+A swing animation given alone is written, and the use time left as it was.
+
+It used to be dropped unless a use time came with it, so `set-item --use-anim`
+reported success and changed nothing (found on 1.4.6.2, 2026-12-24).
+*/
+func TestASwingAloneIsWritten(t *testing.T) {
+	mem := plant()
+	plantTemplateInto(mem)
+	svc := service.New(mem, -1)
+	slot := func() service.ItemSlot {
+		inv, err := svc.Inventory()
+		require.NoError(t, err)
+		for _, s := range inv {
+			if s.Slot == 1 {
+				return s
+			}
+		}
+		t.Fatal("slot 1 is not in the inventory")
+		return service.ItemSlot{}
+	}
+	before := slot()
+
+	anim := before.UseAnim + 17
+	require.NoError(t, svc.SetItem(1, before.Type, service.ItemEdit{UseAnim: &anim}))
+	after := slot()
+	require.Equal(t, anim, after.UseAnim, "the swing was not written")
+	require.Equal(t, before.UseTime, after.UseTime, "the use time moved with it")
+
+	// A use time alone still brings the swing along.
+	useTime := before.UseTime + 3
+	require.NoError(t, svc.SetItem(1, before.Type, service.ItemEdit{UseTime: &useTime}))
+	after = slot()
+	require.Equal(t, useTime, after.UseTime)
+	require.Equal(t, useTime, after.UseAnim)
+}

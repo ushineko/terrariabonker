@@ -352,12 +352,17 @@ func applyEdit(inv *inventory.Inventory, slot int, edit ItemEdit) {
 	if edit.AutoReuse != nil {
 		inv.SetAutoReuse(slot, *edit.AutoReuse)
 	}
-	if edit.UseTime != nil {
+	// A use time alone sets the swing to match, as most items have it; a swing
+	// alone is written alone (it was once dropped unless a use time came too).
+	switch {
+	case edit.UseTime != nil:
 		anim := *edit.UseTime
 		if edit.UseAnim != nil {
 			anim = *edit.UseAnim
 		}
 		inv.SetUseSpeed(slot, *edit.UseTime, anim)
+	case edit.UseAnim != nil:
+		inv.SetUseAnim(slot, *edit.UseAnim)
 	}
 	if edit.Pick != nil {
 		inv.SetPick(slot, *edit.Pick)

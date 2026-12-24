@@ -455,6 +455,15 @@ func (inv *Inventory) SetUseSpeed(index int, useTime, useAnim int32) bool {
 	return inv.Mem.WriteI32(addr+uint32(inv.f.UseAnim), useAnim) && written //nolint:gosec // a field offset
 }
 
+// SetUseAnim sets the swing animation alone, leaving the use time as it is.
+func (inv *Inventory) SetUseAnim(index int, useAnim int32) bool {
+	addr, ok := inv.ItemAddr(index)
+	if !ok {
+		return false
+	}
+	return inv.Mem.WriteI32(addr+uint32(inv.f.UseAnim), useAnim) //nolint:gosec // a field offset
+}
+
 /*
 LongReach gives every non-empty item extended placement reach, and is the slots
 it touched.
