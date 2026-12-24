@@ -275,24 +275,83 @@ const (
 
 // Compatibility classifies a build against the known-good one, and says why.
 func Compatibility(foundVersion, foundBuildID string) (Level, string) {
-	switch {
-	case foundVersion == "":
+	return Against(foundVersion, foundBuildID, []string{KnownBuildKey})
+}
+
+/*
+Against classifies a build against the builds one set of numbers was derived on
+(build keys, as BuildKey spells them), and says why.
+
+The set is the selected version-table entry's, not one build for the whole
+program: the .NET Framework entry's numbers are 1.4.5.8's even while the
+wine-mono entry's are 1.4.6.2's, and judging both against one known version let
+whichever runtime lagged write on a build its numbers were never derived on
+(spec 055). The nearest known build is the one whose version shares the most
+with the running one, so the message names the build that matters.
+*/
+func Against(foundVersion, foundBuildID string, known []string) (Level, string) {
+	if foundVersion == "" {
 		return Unknown, "could not read the game version from memory"
-
-	case foundVersion == KnownVersion:
-		if foundBuildID != "" && foundBuildID != KnownBuildID {
-			return Hotfix, fmt.Sprintf("version %s matches but Steam buildid %s != known "+
-				"%s; likely a rebuild, offsets probably fine but unverified",
-				foundVersion, foundBuildID, KnownBuildID)
+	}
+	if len(known) == 0 {
+		return Incompatible, fmt.Sprintf("Terraria %s: no offsets here were derived for "+
+			"this game and runtime", foundVersion)
+	}
+	nearestVer, nearestID := splitKey(known[0])
+	for _, key := range known {
+		ver, id := splitKey(key)
+		switch {
+		case ver == foundVersion && (foundBuildID == "" || foundBuildID == id):
+			return Exact, fmt.Sprintf("Terraria %s (matches known-good build)", foundVersion)
+		case ver == foundVersion:
+			nearestVer, nearestID = ver, id
+		case triple(ver) == triple(foundVersion) && nearestVer != foundVersion:
+			nearestVer, nearestID = ver, id
 		}
-		return Exact, fmt.Sprintf("Terraria %s (matches known-good build)", foundVersion)
-
-	case triple(foundVersion) == triple(KnownVersion):
+	}
+	switch {
+	case nearestVer == foundVersion:
+		return Hotfix, fmt.Sprintf("version %s matches but Steam buildid %s != known "+
+			"%s; likely a rebuild, offsets probably fine but unverified",
+			foundVersion, foundBuildID, nearestID)
+	case triple(nearestVer) == triple(foundVersion):
 		return Hotfix, fmt.Sprintf("hotfix %s vs known %s: offsets MIGHT still be valid "+
-			"but are unproven on this build", foundVersion, KnownVersion)
+			"but are unproven on this build", foundVersion, nearestVer)
 	}
 	return Incompatible, fmt.Sprintf("Terraria %s differs from %s in major/minor/patch; "+
-		"the offsets are almost certainly wrong", foundVersion, KnownVersion)
+		"the offsets are almost certainly wrong", foundVersion, latest(known))
+}
+
+// splitKey is a build key's version and build id.
+func splitKey(key string) (string, string) {
+	ver, id, _ := strings.Cut(key, "+")
+	return ver, id
+}
+
+// latest is the highest version among build keys, which is the one an
+// "incompatible" message is most usefully measured against.
+func latest(known []string) string {
+	best, _ := splitKey(known[0])
+	for _, key := range known[1:] {
+		if ver, _ := splitKey(key); newer(ver, best) {
+			best = ver
+		}
+	}
+	return best
+}
+
+// newer reports whether version a sorts after b, component by component.
+func newer(a, b string) bool {
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < len(pa) && i < len(pb); i++ {
+		x, errA := strconv.Atoi(pa[i])
+		y, errB := strconv.Atoi(pb[i])
+		if errA != nil || errB != nil || x == y {
+			continue
+		}
+		return x > y
+	}
+	return len(pa) > len(pb)
 }
 
 // triple is the first three components of a version, which is the granularity

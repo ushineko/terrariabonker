@@ -126,3 +126,19 @@ func TestAStaleStaticBaseIsDropped(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "Nakama's World", got.Name)
 }
+
+// Main.worldName is read where the entry says: 1.4.6.2 moved it to 0x680 (spec 055).
+func TestTheWorldNameIsFoundWhereTheEntrySays(t *testing.T) {
+	mem := plant()
+	plantWorldInto(mem, "Nakama's World")
+	svc := service.New(mem, -1)
+	base, ok := svc.StaticBase()
+	require.True(t, ok)
+
+	moved := layout.Derive(layout.Mono(), func(e *layout.Entry) { e.Main.WorldName = 0x680 })
+	slot, ok := svc.WorldNameSlot(moved)
+	require.True(t, ok)
+	require.Equal(t, base+0x680, slot)
+	slot, _ = svc.WorldNameSlot(layout.Mono())
+	require.Equal(t, base+layout.MainWorldNameOff, slot)
+}

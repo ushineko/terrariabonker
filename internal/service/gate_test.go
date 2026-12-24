@@ -554,3 +554,46 @@ func TestAnItemWriteReachesOnlyTheLiveCharacter(t *testing.T) {
 	require.EqualValues(t, 99, stack(1), "the live character's snapshot was not written")
 	require.EqualValues(t, 10, stack(2), "another character's item was written")
 }
+
+/*
+1.4.6.2 is judged against the numbers its runtime selects (spec 055).
+
+Under wine-mono it selects the 1.4.6.2 entry: compatible, and read-only, so
+every write is still refused. Under .NET Framework it selects the 1.4.5.8
+numbers, and the build gate calls that incompatible: refused unless forced.
+*/
+func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
+	t.Run("wine-mono: compatible, and read-only", func(t *testing.T) {
+		_, mem, svc := gateFixture(t)
+		plantVersionInto(mem, "1.4.6.2")
+		service.WatchRuntime(t, "wine-mono-11.3.0")
+		level, _ := svc.Compatibility()
+		require.Equal(t, version.Exact, level)
+		entry, _, _ := svc.Support()
+		require.Equal(t, "wine-mono 1.4.6.2", entry.Name)
+		err := svc.RequireCompatible(false)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "can only read")
+		require.Error(t, svc.RequireWritable(layout.WritePlayerStats, true), "a forced write")
+	})
+	t.Run(".NET Framework: incompatible", func(t *testing.T) {
+		_, mem, svc := gateFixture(t)
+		plantVersionInto(mem, "1.4.6.2")
+		service.WatchRuntime(t, "netfx-4.8.9345.0")
+		level, _ := svc.Compatibility()
+		require.Equal(t, version.Incompatible, level)
+		require.Error(t, svc.RequireWritable(layout.WritePlayerStats, false))
+		// --force is the maintainer's override for an incompatible build, as for
+		// any other build the numbers were not derived on.
+		require.NoError(t, svc.RequireWritable(layout.WritePlayerStats, true))
+	})
+	// 1.4.5.8 keeps the numbers it had under either runtime.
+	for _, runtime := range []string{"wine-mono-11.3.0", "netfx-4.8.9345.0"} {
+		t.Run("1.4.5.8 under "+runtime, func(t *testing.T) {
+			_, _, svc := gateFixture(t)
+			service.WatchRuntime(t, runtime)
+			level, _ := svc.Compatibility()
+			require.Equal(t, version.Exact, level)
+		})
+	}
+}

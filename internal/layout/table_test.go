@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "b6cd0eeb0e9b0dbf76a96e59c5cd658a1c689db8256b180ab435361ab979ef1c",
+	require.Equal(t, "731644521aa7d8d81a034ce03fa2ebb885485dfac7541b4ba66b38b7e089e86e",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -66,6 +66,18 @@ func TestSelect(t *testing.T) {
 		{"netfx, version unreadable", build, "netfx-unknown", Candidate, "netfx-4.8.1"},
 		// Undetected is not evidence: the mono numbers, as before the table.
 		{"nothing detected", build, "", RuntimeUnknown, "wine-mono"},
+		// 1.4.6.2 (spec 055): its own mono entry, which reads and does not write.
+		// The CLR has no numbers for it, so the nearest it is offered is
+		// 1.4.5.8's, which the build gate then judges incompatible.
+		{"mono, 1.4.6.2", Build1462s27049944, "wine-mono-11.3.0", Supported, "wine-mono 1.4.6.2"},
+		{"1.4.6.2, nothing detected", Build1462s27049944, "", RuntimeUnknown, "wine-mono 1.4.6.2"},
+		{"netfx, 1.4.6.2", Build1462s27049944, "netfx-4.8.9345.0", Candidate, "netfx-4.8.1"},
+		// Nearest by version, not by position: a Steam rebuild of 1.4.5.8 is
+		// 1.4.5.8's to judge; a build no entry is near is offered the newest,
+		// which writes nothing.
+		{"mono, a rebuild of 1.4.5.8", "1.4.5.8+?", "wine-mono-11.3.0", Candidate, "wine-mono"},
+		{"mono, a hotfix of 1.4.6.2", "1.4.6.2.1+28000000", "wine-mono-11.3.0", Candidate, "wine-mono 1.4.6.2"},
+		{"mono, a build nobody has seen", "1.4.7.0+29000000", "wine-mono-11.3.0", Candidate, "wine-mono 1.4.6.2"},
 		// Detected and unknown is not undetected: nothing here fits it.
 		{"a family nobody has seen", build, "coreclr-9.0.0", Unsupported, ""},
 	}
@@ -166,7 +178,94 @@ func TestTheMonoPlayerFieldsAreTheConstants(t *testing.T) {
 		LifeMaxFromLife: -0x08, LifeMax2FromLife: -0x04,
 		ManaFromLife: 0x04, ManaMaxFromLife: 0x08, ManaMax2FromLife: 0x0C,
 		PositionFromLife: 0x0C - 0x738,
-		BuffTypeFromLife: -0x670, BuffTimeFromLife: -0x66C}, monoEntry.Player)
+		BuffTypeFromLife: -0x670, BuffTimeFromLife: -0x66C,
+		LifeInObject: 0x738}, monoEntry.Player)
+}
+
+/*
+The 1.4.6.2 entry is what the runtime reported, field by field.
+
+Every value below is a field's offset as cmd/monofields --dump read it from the
+live game on 2026-12-24 (1.4.6.2+27049944, wine-mono 11.3.0), written under the
+game's own field name, so the entry is checked against a record of the
+measurement rather than against itself (spec 055).
+*/
+func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
+	player := map[string]int{"name": 0x088, "inventory": 0x0E4, "buffType": 0x0D8, "buffTime": 0x0DC,
+		"bank": 0x0F0, "statLifeMax": 0x740, "statLifeMax2": 0x744, "statLife": 0x748,
+		"statMana": 0x74C, "statManaMax": 0x750, "statManaMax2": 0x754,
+		"pickSpeed": 0x8E8, "blockRange": 0xA08}
+	entity := map[string]int{"whoAmI": 0x008, "position": 0x00C, "velocity": 0x014,
+		"oldPosition": 0x01C, "direction": 0x030, "width": 0x034, "height": 0x038}
+	item := map[string]int{"fishingPole": 0x050, "bait": 0x054, "type": 0x064, "favorited": 0x068,
+		"accessory": 0x075, "useAnimation": 0x078, "useTime": 0x07C, "stack": 0x080, "pick": 0x088,
+		"tileBoost": 0x094, "createTile": 0x098, "placeStyle": 0x0A0, "damage": 0x0A4,
+		"knockBack": 0x0A8, "healLife": 0x0AC, "healMana": 0x0B0, "consumable": 0x0B5,
+		"autoReuse": 0x0B6, "scale": 0x0C4, "defense": 0x0CC, "headSlot": 0x0D0, "bodySlot": 0x0D4,
+		"legSlot": 0x0D8, "rare": 0x0F0, "shoot": 0x0F4, "shootSpeed": 0x0F8, "mana": 0x114,
+		"value": 0x11C, "buffType": 0x128, "crit": 0x148, "prefix": 0x154, "melee": 0x155,
+		"magic": 0x156, "ranged": 0x157, "summon": 0x158}
+	npc := map[string]int{"active": 0x07C, "type": 0x140, "damage": 0x160, "defense": 0x164,
+		"lifeMax": 0x17C, "color": 0x1A8, "boss": 0x1CC, "netID": 0x1E8, "townNPC": 0x1F4}
+	main := map[string]int{"maxTilesX": 0x5A8, "worldName": 0x680, "tile": 0x9C0, "npc": 0x9D4,
+		"projectile": 0x9E0, "recipe": 0xA8C, "player": 0xAA0, "npcFrameCount": 0xC54}
+
+	e, life := mono1462Entry, player["statLife"]
+	require.Equal(t, life, e.Player.LifeInObject)
+	require.Equal(t, PlayerFields{
+		NameFromLife: player["name"] - life, InventoryFromLife: player["inventory"] - life,
+		LifeMaxFromLife: player["statLifeMax"] - life, LifeMax2FromLife: player["statLifeMax2"] - life,
+		ManaFromLife: player["statMana"] - life, ManaMaxFromLife: player["statManaMax"] - life,
+		ManaMax2FromLife: player["statManaMax2"] - life,
+		PositionFromLife: entity["position"] - life,
+		BuffTypeFromLife: player["buffType"] - life, BuffTimeFromLife: player["buffTime"] - life,
+		LifeInObject: life}, e.Player)
+	require.Equal(t, player["bank"]-life, e.Selling.BankFromLife)
+	require.Equal(t, map[string]int{"pickSpeed": player["pickSpeed"] - life,
+		"blockRange": player["blockRange"] - life}, e.PlayerValues)
+
+	require.Equal(t, ItemFields{Type: item["type"], Stack: item["stack"], UseTime: item["useTime"],
+		UseAnim: item["useAnimation"], Pick: item["pick"], TileBoost: item["tileBoost"],
+		Damage: item["damage"], Rare: item["rare"], Defense: item["defense"],
+		BuffType: item["buffType"], Mana: item["mana"], Crit: item["crit"],
+		Knockback: item["knockBack"], Scale: item["scale"], ShootSpeed: item["shootSpeed"],
+		Shoot: item["shoot"], FishingPole: item["fishingPole"], Bait: item["bait"],
+		Prefix: item["prefix"], AutoReuse: item["autoReuse"], Accessory: item["accessory"],
+		Favorited: item["favorited"], Consumable: item["consumable"], Melee: item["melee"],
+		Magic: item["magic"], Ranged: item["ranged"], Summon: item["summon"],
+		CopyLo: 0x01C, CopyHi: 0x138}, e.Item)
+	require.Equal(t, ContentFields{CreateTile: item["createTile"], HealLife: item["healLife"],
+		HealMana: item["healMana"], HeadSlot: item["headSlot"], BodySlot: item["bodySlot"],
+		LegSlot: item["legSlot"]}, e.Content)
+	require.Equal(t, item["placeStyle"], e.Recipes.PlaceStyle)
+	require.Equal(t, item["value"], e.Selling.ItemValue)
+
+	require.Equal(t, NPCShape{Type: npc["type"], NetID: npc["netID"], LifeMax: npc["lifeMax"],
+		Damage: npc["damage"], Defense: npc["defense"], Width: entity["width"], Height: entity["height"],
+		Boss: npc["boss"], Town: npc["townNPC"], Active: npc["active"], Color: npc["color"],
+		Size: 0x298, Resolver: "mono"}, e.NPC)
+	require.Equal(t, entity["direction"]-life, e.Spawn.PlayerDirectionFromLife)
+
+	require.Equal(t, MainBlock{MaxTiles: main["maxTilesX"], WorldName: main["worldName"],
+		Tile: main["tile"], NPC: main["npc"], Projectile: main["projectile"], Recipe: main["recipe"],
+		Player: main["player"], NPCFrameCount: main["npcFrameCount"]}, e.Main)
+}
+
+/*
+The 1.4.6.2 entry reads and does not write, and has no cheats, until each is
+checked against the live game (spec 055, phases B and C).
+*/
+func TestThe1462EntryStartsReadOnly(t *testing.T) {
+	e := mono1462Entry
+	require.False(t, e.Writes)
+	require.Empty(t, e.WriteFeatures)
+	require.Empty(t, e.Anchors)
+	require.Empty(t, e.Cheats)
+	require.Empty(t, e.Injections)
+	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
+		ReadProjectiles, ReadContent, ReadRecipes} {
+		require.True(t, e.CanRead(f), "cannot read %s", f)
+	}
 }
 
 /*

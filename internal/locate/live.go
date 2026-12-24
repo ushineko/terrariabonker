@@ -23,7 +23,7 @@ type LiveFinder interface {
 
 // liveFinders is every way, by the name an entry gives.
 var liveFinders = map[layout.LocalPlayerBy]func(Locator) LiveFinder{
-	layout.ByAnchor:  func(Locator) LiveFinder { return getLocalPlayer{} },
+	layout.ByAnchor:  func(l Locator) LiveFinder { return getLocalPlayer{l} },
 	layout.ByStatics: func(l Locator) LiveFinder { return mainStatics{l} },
 }
 

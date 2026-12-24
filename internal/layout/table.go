@@ -255,6 +255,28 @@ type PlayerFields struct {
 	// references (int[]), from statLife. Zero when the entry has no measurement;
 	// the buff reader needs both.
 	BuffTypeFromLife, BuffTimeFromLife int
+	// LifeInObject is Player.statLife from the start of the Player object: how a
+	// Player reference read from the game becomes the address a block is read from,
+	// and back. Zero under an entry that reaches the player another way (the CLR's
+	// is Statics.LifeInPlayer).
+	LifeInObject int
+}
+
+/*
+MainBlock is where Terraria.Main's statics sit in mono's static data block, as
+offsets from its base (locate.MainStaticBase). The base itself is found through
+Main.player's address, which is why Player is here too. Zero under an entry that
+reads Main's statics another way (the CLR's are MainStatics, relative to a slot).
+*/
+type MainBlock struct {
+	// MaxTiles is Main.maxTilesX; maxTilesY is the int after it.
+	MaxTiles int
+	// WorldName is Main.worldName, a string: the only static that says which
+	// world is loaded (layout.go's MainWorldNameOff).
+	WorldName                     int
+	Tile, NPC, Projectile, Recipe int
+	Player                        int
+	NPCFrameCount                 int
 }
 
 // LocalPlayerBy is how an entry tells which player copy is the live one.
@@ -389,6 +411,8 @@ type Entry struct {
 	// is ByStatics.
 	LocalPlayer LocalPlayerBy
 	Statics     MainStatics
+	// Main is Main's static block under an entry that reads it by offsets (mono).
+	Main MainBlock
 	// PlayerValues are player fields a cheat sets alongside its patch, by the
 	// game's field name, as offsets from statLife.
 	PlayerValues map[string]int
@@ -407,8 +431,15 @@ type Entry struct {
 	Provenance string
 }
 
-// Entries is the table, in the order a family's candidates are tried.
-var Entries = []Entry{monoEntry, clrEntry}
+/*
+Entries is the table, in the order a family's candidates are tried.
+
+The newest wine-mono entry is first, so a build no entry names is offered the
+1.4.6.2 numbers as its nearest: read-only, with no cheats. Offering 1.4.5.8's,
+which write, to a build that may have moved them is what spec 055 found the
+gate doing.
+*/
+var Entries = []Entry{mono1462Entry, monoEntry, clrEntry}
 
 // Support is how the running build and runtime stand against the table.
 type Support string
@@ -435,12 +466,22 @@ const (
 /*
 Select is the entry for a running build and runtime, and how well it fits.
 
-The entry returned for Candidate is the family's first enabled one, which is
-the nearest the table has. For RuntimeUnknown it is the mono entry. For
+The entry returned for Candidate is the nearest the table has: the family's
+enabled entry naming a build of the same version (a Steam rebuild), else one of
+the same major.minor.patch (a hotfix), else the family's first enabled entry.
+Nearest by version and not by position, because the first entry is the newest
+build's, and a rebuild of an older one is the older one's to judge. For RuntimeUnknown it is the mono entry. For
 Unsupported it is the zero Entry, which can read nothing and write nothing.
 */
 func Select(build, runtime string) (Entry, Support) {
 	if runtime == "" {
+		// The mono entry for this build when there is one; the 1.4.5.8 one,
+		// which is what every reader used before the table, otherwise.
+		for _, e := range Entries {
+			if e.Family == WineMono && e.Enabled && has(e.Builds, build) {
+				return e, RuntimeUnknown
+			}
+		}
 		return monoEntry, RuntimeUnknown
 	}
 	// A runtime that was detected and is not one this table knows is not
@@ -451,22 +492,52 @@ func Select(build, runtime string) (Entry, Support) {
 		return Entry{}, Unsupported
 	}
 	var nearest *Entry
+	nearness := -1
 	for i := range Entries {
 		e := &Entries[i]
 		if e.Family != rt.Family || !e.Enabled {
 			continue
 		}
-		if nearest == nil {
-			nearest = e
-		}
 		if has(e.Builds, build) && (e.Versions == nil || has(e.Versions, rt.Version)) {
 			return *e, Supported
+		}
+		if n := closeness(e.Builds, build); n > nearness {
+			nearest, nearness = e, n
 		}
 	}
 	if nearest == nil {
 		return Entry{}, Unsupported
 	}
 	return *nearest, Candidate
+}
+
+/*
+closeness is how near a build key is to the nearest of some builds: 2 for the
+same version (a rebuild), 1 for the same first three components (a hotfix), 0
+for neither.
+*/
+func closeness(builds []string, build string) int {
+	ver, _, _ := strings.Cut(build, "+")
+	best := 0
+	for _, b := range builds {
+		bv, _, _ := strings.Cut(b, "+")
+		switch {
+		case bv == ver:
+			return 2
+		case firstThree(bv) == firstThree(ver):
+			best = 1
+		}
+	}
+	return best
+}
+
+// firstThree is a version's first three dot-separated components, as text.
+func firstThree(v string) string {
+	parts := strings.SplitN(v, ".", 4)
+	if len(parts) > 3 {
+		parts = parts[:3]
+	}
+	return strings.Join(parts, ".")
 }
 
 // CanRead reports whether the entry's numbers can read a feature.

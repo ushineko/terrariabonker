@@ -86,8 +86,8 @@ var resolvers = map[string]resolver{
 }
 
 // monoRecipeSlot is Main.recipe in Main's static block.
-func monoRecipeSlot(_ layout.Entry, staticBase uint32) uint32 {
-	return staticBase + layout.MainRecipeOff
+func monoRecipeSlot(e layout.Entry, staticBase uint32) uint32 {
+	return staticBase + uint32(e.Main.Recipe) //nolint:gosec // a static offset
 }
 
 // monoNameSlots are the two statics as the code that loads them names them.

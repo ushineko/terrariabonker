@@ -63,19 +63,23 @@ type Locator struct {
 	arrLen, arrData  int
 	localPlayer      layout.LocalPlayerBy
 	statics          layout.MainStatics
+	lifeInObject     int
+	mainPlayerOff    int
 }
 
 // With is a Locator for an entry.
 func With(e layout.Entry) Locator {
 	return Locator{
-		nameFromLife: e.Player.NameFromLife,
-		lifeMaxFirst: e.Shapes.LifeMaxFirst,
-		strLen:       e.Shapes.StringLenOff,
-		strChars:     e.Shapes.StringCharsOff,
-		arrLen:       e.Shapes.ArrLenOff,
-		arrData:      e.Shapes.ArrDataOff,
-		localPlayer:  e.LocalPlayer,
-		statics:      e.Statics,
+		nameFromLife:  e.Player.NameFromLife,
+		lifeMaxFirst:  e.Shapes.LifeMaxFirst,
+		strLen:        e.Shapes.StringLenOff,
+		strChars:      e.Shapes.StringCharsOff,
+		arrLen:        e.Shapes.ArrLenOff,
+		arrData:       e.Shapes.ArrDataOff,
+		localPlayer:   e.LocalPlayer,
+		statics:       e.Statics,
+		lifeInObject:  e.Player.LifeInObject,
+		mainPlayerOff: e.Main.Player,
 	}
 }
 

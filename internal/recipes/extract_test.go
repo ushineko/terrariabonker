@@ -359,3 +359,24 @@ func TestStationsThatCannotBeNamed(t *testing.T) {
 	require.Equal(t, map[string]string{"18": benchName}, got.Stations,
 		"a station was named from memory the lookup does not reach")
 }
+
+/*
+Main.recipe is read where the entry says (spec 055).
+
+The 1.4.5.8 entry with only Main.recipe moved, to 1.4.6.2's 0xA8C: the book
+planted there reads back, and the unmoved entry, looking at 1.4.5.8's offset,
+finds no array.
+*/
+func TestTheBookIsFoundWhereTheEntrySays(t *testing.T) {
+	mem := plant(t)
+	mem.PokeBytes(staticAt+layout.MainRecipeOff, u32(0))
+	mem.PokeBytes(staticAt+0xA8C, u32(recipeArr))
+	moved := layout.Derive(layout.Mono(), func(e *layout.Entry) { e.Main.Recipe = 0xA8C })
+
+	got, err := recipes.Extract(mem, moved, staticAt)
+	require.NoError(t, err)
+	requireTheBook(t, got)
+
+	_, err = extract(mem)
+	require.ErrorIs(t, err, recipes.ErrNoRecipes)
+}

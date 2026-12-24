@@ -370,15 +370,16 @@ func (p *Patcher) stubBody(inj Injection, value float64) ([]byte, error) {
 			also returns inert load-time snapshots, and a stub built around one
 			of those teleports an object the game does not read.
 		*/
-		blk, ok := locate.ResolveLocalPlayer(p.Mem)
+		loc := locate.With(p.entry)
+		blk, ok := loc.ResolveLocalPlayer(p.Mem)
 		if !ok {
-			found := locate.FindPlayers(p.Mem)
+			found := loc.FindPlayers(p.Mem)
 			if len(found) == 0 {
 				return nil, fmt.Errorf("no player found")
 			}
 			blk = found[0]
 		}
-		return TeleportBody(blk.LifeAddr-locate.StatLifeFromObj, target), nil
+		return TeleportBody(blk.LifeAddr-uint32(p.entry.Player.LifeInObject), target), nil //nolint:gosec // a small object offset
 
 	case inj.MakeBody != nil:
 		body := inj.MakeBody(int32(value))

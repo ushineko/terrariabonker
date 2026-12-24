@@ -422,3 +422,29 @@ func (c *counter) Read(addr uint32, size int) []byte {
 	c.reads++
 	return c.FakeMem.Read(addr, size)
 }
+
+/*
+Main.tile and the world size are read where the entry says, not where 1.4.5.8
+kept them.
+
+1.4.6.2 moved both (spec 055, cmd/monofields: tile 0x9C0, maxTilesX 0x5A8). The
+same world planted at those offsets reads back under the 1.4.6.2 entry, and the
+1.4.5.8 entry, looking where they used to be, finds no world.
+*/
+func TestTheTilesAreFoundWhereTheEntrySays(t *testing.T) {
+	mem := plant()
+	mem.PokeBytes(staticBase+0x99C, make([]byte, 4))
+	mem.PokeBytes(staticBase+0x5A4, make([]byte, 8))
+	mem.PokeBytes(staticBase+0x9C0, u32(tileBuf))
+	mem.PokeI32(staticBase+0x5A8, worldW)
+	mem.PokeI32(staticBase+0x5A8+4, worldH)
+
+	e1462, _ := layout.Select(layout.Build1462s27049944, "wine-mono-11.3.0")
+	got, err := tiles.New(mem, e1462, staticBase)
+	require.NoError(t, err)
+	require.EqualValues(t, worldW, got.MaxX)
+	require.EqualValues(t, worldH, got.MaxY)
+
+	_, err = tiles.New(mem, layout.Mono(), staticBase)
+	require.Error(t, err, "the 1.4.5.8 offsets found a world that is not there")
+}

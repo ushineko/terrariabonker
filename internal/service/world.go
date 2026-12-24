@@ -24,7 +24,7 @@ budget.
 */
 func (s *Service) StaticBase() (uint32, bool) {
 	if !s.haveBase {
-		s.mainBase, s.haveBase = locate.MainStaticBase(s.Mem)
+		s.mainBase, s.haveBase = s.locator().MainStaticBase(s.Mem)
 	}
 	return s.mainBase, s.haveBase
 }
@@ -110,7 +110,7 @@ Main's static block under mono, a slot off Main.player's under the CLR.
 func (s *Service) worldNameSlot(entry layout.Entry) (uint32, bool) {
 	if entry.Statics.WorldNameFromPlayer == 0 {
 		base, ok := s.StaticBase()
-		return base + layout.MainWorldNameOff, ok
+		return base + uint32(entry.Main.WorldName), ok //nolint:gosec // a static offset
 	}
 	slot, ok := s.mainPlayerSlot()
 	if !ok {

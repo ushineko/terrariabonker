@@ -284,3 +284,40 @@ func TestReadingTheVersionFromAnExecutable(t *testing.T) {
 		})
 	}
 }
+
+/*
+A build is judged against the builds one set of numbers was derived on, not one
+build for the whole program (spec 055).
+
+The .NET Framework entry's numbers are 1.4.5.8's while the wine-mono entry's
+are 1.4.6.2's; judging both against one version let the runtime that lagged
+write on a build it was never measured on.
+*/
+func TestAgainstTheSelectedEntrysBuilds(t *testing.T) {
+	mono1462 := []string{layout.Build1462s27049944}
+	netfx := []string{layout.Build1458s24893155}
+	mono := []string{layout.Build1457s24825745, layout.Build1458s24893155}
+	for _, c := range []struct {
+		name, version, buildID string
+		known                  []string
+		level                  version.Level
+	}{
+		{"1.4.6.2 against its own numbers", "1.4.6.2", "27049944", mono1462, version.Exact},
+		{"1.4.6.2 with no manifest", "1.4.6.2", "", mono1462, version.Exact},
+		{"a Steam rebuild of 1.4.6.2", "1.4.6.2", "28000000", mono1462, version.Hotfix},
+		{"1.4.6.2 against 1.4.5.8's numbers", "1.4.6.2", "27049944", netfx, version.Incompatible},
+		{"1.4.5.8 against either of two", "1.4.5.8", "24893155", mono, version.Exact},
+		{"1.4.5.7 against either of two", "1.4.5.7", "24825745", mono, version.Exact},
+		{"a hotfix of 1.4.5.8", "1.4.5.8.1", "", mono, version.Hotfix},
+		{"an entry with no builds", "1.4.6.2", "27049944", nil, version.Incompatible},
+		{"nothing readable yet", "", "", mono1462, version.Unknown},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			level, _ := version.Against(c.version, c.buildID, c.known)
+			require.Equal(t, c.level, level)
+		})
+	}
+	// The message names the newest build the numbers know.
+	_, msg := version.Against("1.4.7.0", "", mono)
+	require.Contains(t, msg, "differs from 1.4.5.8")
+}

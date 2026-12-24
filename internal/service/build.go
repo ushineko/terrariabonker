@@ -42,7 +42,10 @@ func (s *Service) BuildInfo() Build {
 	}
 	found := version.Detect(s.Mem, s.PID)
 	buildid := version.ReadBuildID(s.Mem.ExePath())
-	level, msg := version.Compatibility(found, buildid)
+	// Judged against the numbers this build and runtime select, not one build
+	// for the whole program (spec 055).
+	entry, _ := layout.Select(version.BuildKey(found, buildid), s.detectedRuntime())
+	level, msg := version.Against(found, buildid, entry.Builds)
 	info := Build{Version: found, BuildID: buildid, Level: level, Message: msg}
 	if level == version.Exact || level == version.Hotfix {
 		s.build = &info
@@ -124,11 +127,16 @@ The runtime is kept once read: it cannot change while the process lives, and
 reading it lists the process's modules.
 */
 func (s *Service) Support() (layout.Entry, layout.Support, string) {
+	entry, support := layout.Select(s.BuildKey(), s.detectedRuntime())
+	return entry, support, s.runtime
+}
+
+// detectedRuntime is the runtime running the game, detected once.
+func (s *Service) detectedRuntime() string {
 	if s.runtime == "" {
 		s.runtime = detectRuntime(s.PID)
 	}
-	entry, support := layout.Select(s.BuildKey(), s.runtime)
-	return entry, support, s.runtime
+	return s.runtime
 }
 
 /*

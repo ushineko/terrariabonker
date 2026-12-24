@@ -1,5 +1,7 @@
 package service
 
+import "github.com/ushineko/terrariabonker/internal/layout"
+
 /*
 What the package's own tests reach in that its callers do not.
 
@@ -27,3 +29,6 @@ func WatchRuntime(t interface{ Cleanup(func()) }, answer string) {
 	t.Cleanup(func() { detectRuntime = was })
 	detectRuntime = func(int) string { return answer }
 }
+
+// WorldNameSlot is worldNameSlot, for the test that it follows the entry.
+func (s *Service) WorldNameSlot(e layout.Entry) (uint32, bool) { return s.worldNameSlot(e) }

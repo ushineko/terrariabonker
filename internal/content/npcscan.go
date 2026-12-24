@@ -70,7 +70,8 @@ the right length whose elements share a vtable.
 func monoNPCArray(mem Mem, e layout.Entry, staticBase uint32) (uint32, bool) {
 	want := int32(layout.MaxNPCs + 1)
 
-	if arr, ok := readU32(mem, staticBase+layout.MainNPCOff); ok {
+	slot := staticBase + uint32(e.Main.NPC) //nolint:gosec // a static offset
+	if arr, ok := readU32(mem, slot); ok {
 		if n, ok := arrayLength(mem, e, arr); ok && n == want {
 			return arr, true
 		}
@@ -205,7 +206,8 @@ func frameCountsAt(mem Mem, e layout.Entry, ptr uint32) map[int]int32 {
 // monoFrameCounts tries the pinned offset in Main's static block, then scans the
 // block for the only table that reads as one.
 func monoFrameCounts(mem Mem, e layout.Entry, staticBase uint32) map[int]int32 {
-	if ptr, ok := readU32(mem, staticBase+layout.MainNPCFrameCountOff); ok {
+	slot := staticBase + uint32(e.Main.NPCFrameCount) //nolint:gosec // a static offset
+	if ptr, ok := readU32(mem, slot); ok {
 		if got := frameCountsAt(mem, e, ptr); len(got) > 0 {
 			return got
 		}

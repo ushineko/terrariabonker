@@ -54,9 +54,10 @@ const (
 	playerStaticBack   = 0xA // mov eax,[Main.player]
 	myPlayerStaticBack = 0x4 // mov ecx,[Main.myPlayer]
 	preambleBack       = 0xC
-	// StatLifeFromObj is Player.statLife within the Player object, which is how
-	// an object address becomes the address a block is read from.
-	StatLifeFromObj = 0x738
+	// StatLifeFromObj is the 1.4.5.8 mono entry's Player.statLife within the
+	// Player object, kept for the fixtures built on that entry. Readers take it
+	// from their entry (layout.PlayerFields.LifeInObject).
+	StatLifeFromObj = layout.LifeInObjectOff
 	// maxPlayers bounds the index read from the game: a myPlayer outside it
 	// means the anchor is stale rather than that there are that many players.
 	maxPlayers = 256
@@ -119,7 +120,10 @@ MainStaticBase is the base of Terraria.Main's static data block.
 Main.player's static address minus its own offset, so any Main static is
 reachable by adding the offset of the field wanted.
 */
-func MainStaticBase(mem ExecMem) (uint32, bool) {
+func MainStaticBase(mem ExecMem) (uint32, bool) { return mono.MainStaticBase(mem) }
+
+// MainStaticBase is MainStaticBase with this locator's entry's Main.player offset.
+func (l Locator) MainStaticBase(mem ExecMem) (uint32, bool) {
 	anchor, ok := FindLocalPlayerAnchor(mem)
 	if !ok {
 		return 0, false
@@ -128,7 +132,7 @@ func MainStaticBase(mem ExecMem) (uint32, bool) {
 	if !ok {
 		return 0, false
 	}
-	return playerStatic - layout.MainPlayerOff, true
+	return playerStatic - uint32(l.mainPlayerOff), true //nolint:gosec // a small static offset
 }
 
 /*
@@ -139,7 +143,10 @@ every time, so it corrects itself when the managed heap moves the Player object
 -- a cached anchor stays usable across a garbage collection. A failure here is
 the caller's signal that the anchor has gone and has to be found again.
 */
-func LocalPlayerAt(mem Mem, anchor uint32) (Block, bool) {
+func LocalPlayerAt(mem Mem, anchor uint32) (Block, bool) { return mono.LocalPlayerAt(mem, anchor) }
+
+// LocalPlayerAt is LocalPlayerAt with this locator's entry's numbers.
+func (l Locator) LocalPlayerAt(mem Mem, anchor uint32) (Block, bool) {
 	playerStatic, ok := readU32(mem, anchor-playerStaticBack)
 	if !ok || playerStatic == 0 {
 		return Block{}, false
@@ -156,11 +163,11 @@ func LocalPlayerAt(mem Mem, anchor uint32) (Block, bool) {
 	if !ok || index >= maxPlayers {
 		return Block{}, false
 	}
-	object, ok := readU32(mem, array+index*4+layout.ArrDataOff)
+	object, ok := readU32(mem, array+index*4+uint32(l.arrData)) //nolint:gosec // a small offset
 	if !ok || object == 0 {
 		return Block{}, false
 	}
-	return ReadBlock(mem, object+StatLifeFromObj)
+	return l.ReadBlock(mem, object+uint32(l.lifeInObject)) //nolint:gosec // a small offset
 }
 
 /*
@@ -171,12 +178,15 @@ because the trainer having focus is what pauses it. Reports failure when the
 pattern is missing, which is what a game update looks like, and the caller falls
 back to scanning and guessing.
 */
-func ResolveLocalPlayer(mem ExecMem) (Block, bool) {
+func ResolveLocalPlayer(mem ExecMem) (Block, bool) { return mono.ResolveLocalPlayer(mem) }
+
+// ResolveLocalPlayer is ResolveLocalPlayer with this locator's entry's numbers.
+func (l Locator) ResolveLocalPlayer(mem ExecMem) (Block, bool) {
 	anchor, ok := FindLocalPlayerAnchor(mem)
 	if !ok {
 		return Block{}, false
 	}
-	return LocalPlayerAt(mem, anchor)
+	return l.LocalPlayerAt(mem, anchor)
 }
 
 // readU32 is one little-endian word, and whether it was readable.
@@ -188,10 +198,13 @@ func readU32(mem Mem, addr uint32) (uint32, bool) {
 	return binary.LittleEndian.Uint32(b), true
 }
 
-// getLocalPlayer is mono's LiveFinder: get_LocalPlayer's JIT code.
-type getLocalPlayer struct{}
+// getLocalPlayer is mono's LiveFinder: get_LocalPlayer's JIT code, read with
+// its locator's entry's numbers.
+type getLocalPlayer struct{ l Locator }
 
 func (getLocalPlayer) Find(mem ExecMem, _ []Block) (uint32, bool) {
 	return FindLocalPlayerAnchor(mem)
 }
-func (getLocalPlayer) At(mem Mem, anchor uint32) (Block, bool) { return LocalPlayerAt(mem, anchor) }
+func (g getLocalPlayer) At(mem Mem, anchor uint32) (Block, bool) {
+	return g.l.LocalPlayerAt(mem, anchor)
+}

@@ -45,7 +45,7 @@ type arrayInfo struct {
 
 // resolvers find the tile array and its dimensions, by the name an entry's
 // TileShape gives. Each is a distinct module; no shared code branches on runtime.
-var resolvers = map[string]func(Mem, uint32, layout.TileShape) (arrayInfo, error){
+var resolvers = map[string]func(Mem, uint32, layout.Entry) (arrayInfo, error){
 	"mono": monoArray,
 	"clr":  clrArray,
 }
@@ -53,10 +53,11 @@ var resolvers = map[string]func(Mem, uint32, layout.TileShape) (arrayInfo, error
 /*
 monoArray follows the mono layout: a Main.tile pointer at a static-block offset,
 then a bounds sub-object holding the dimensions, and the world size in the static
-block.
+block, at the entry's offsets.
 */
-func monoArray(mem Mem, staticBase uint32, sh layout.TileShape) (arrayInfo, error) {
-	arr, _ := mem.ReadU32(staticBase + layout.MainTileOff)
+func monoArray(mem Mem, staticBase uint32, e layout.Entry) (arrayInfo, error) {
+	sh := e.Tiles
+	arr, _ := mem.ReadU32(staticBase + uint32(e.Main.Tile)) //nolint:gosec // a static offset
 	var bounds uint32
 	if arr != 0 {
 		bounds, _ = mem.ReadU32(arr + boundsOff)
@@ -68,8 +69,8 @@ func monoArray(mem Mem, staticBase uint32, sh layout.TileShape) (arrayInfo, erro
 	info.stride, _ = mem.ReadI32(bounds + 0x08)      // the buffer's height, the stride
 	info.ox, _ = mem.ReadI32(bounds + 0x04)
 	info.oy, _ = mem.ReadI32(bounds + 0x0C)
-	info.maxX, _ = mem.ReadI32(staticBase + layout.MainMaxTilesOff)
-	info.maxY, _ = mem.ReadI32(staticBase + layout.MainMaxTilesOff + 4)
+	info.maxX, _ = mem.ReadI32(staticBase + uint32(e.Main.MaxTiles))     //nolint:gosec // a static offset
+	info.maxY, _ = mem.ReadI32(staticBase + uint32(e.Main.MaxTiles) + 4) //nolint:gosec // a static offset
 	if info.stride == 0 || info.maxX == 0 || info.maxY == 0 {
 		return arrayInfo{}, fmt.Errorf("world dimensions unreadable")
 	}
@@ -81,7 +82,8 @@ clrArray follows the .NET layout: base is Main.tile's reference-static slot
 holding the Tile[,] array directly, whose dimensions are inline (lenX at +0x08,
 lenY at +0x0C, the stride), lower bounds zero. Measured 2026-10-09.
 */
-func clrArray(mem Mem, slot uint32, sh layout.TileShape) (arrayInfo, error) {
+func clrArray(mem Mem, slot uint32, e layout.Entry) (arrayInfo, error) {
+	sh := e.Tiles
 	arr, _ := mem.ReadU32(slot)
 	if arr == 0 {
 		return arrayInfo{}, fmt.Errorf("cannot read Main.tile -- is a world loaded?")
@@ -187,7 +189,7 @@ func New(mem Mem, e layout.Entry, base uint32) (*TileMap, error) {
 	if resolve == nil {
 		return nil, fmt.Errorf("no tile resolver %q", e.Tiles.Resolver)
 	}
-	info, err := resolve(mem, base, e.Tiles)
+	info, err := resolve(mem, base, e)
 	if err != nil {
 		return nil, err
 	}
