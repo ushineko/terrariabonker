@@ -105,7 +105,14 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       back; max mana 20 → 40 shown as 2 stars and put back; godmode for 60 s held the heart
       bar through hits (15 restores). Infinite mana skipped by the maintainer: it holds the
       statMana field confirmed above.
-- [ ] Item fields
+- [x] Item fields (`set-item` field edits on an item of the same type; `fast-mining` and
+      `long-reach` write the same fields in bulk), checked 2026-12-24: acorn stack 5 → 20;
+      Copper Shortsword damage 5 → 10 in the tooltip; Copper Pickaxe pick 35 → 100% and use
+      time 14 → 4, mining faster; shortsword auto-reuse on, swinging while held; shortsword
+      swing 13 → 40 alone, three stabs per click (40 ÷ 13, as burst weapons do); pickaxe tile
+      boost −1 → 20, mining well beyond normal reach; Ash Wood Breastplate defense 1 → 6 in
+      the tooltip. Each was put back. A swing given alone had never been written
+      (`set-item --use-anim`, the item editor); fixed in 0ab102f.
 - [ ] Buffs
 - [ ] Fishing gear
 - [ ] Selling
@@ -114,6 +121,13 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
 - [ ] NPC spawn (object 0x298, copy spans)
 
 Phase C is tracked as its own checklist when it starts.
+
+Found during phase B, not yet fixed:
+- **The catalog's armor defense can be wrong.** The compendium takes each type's stats from
+  a run of Item objects with one object per type. On 1.4.6.2 it took one at 0x17f8d… that
+  holds the Ash Wood set at 2/3/2, while the game's own item and every other copy say 1/1/1
+  (the tooltip shows 1). The Wood set reads 1/1/0 in both. No write uses the catalog's
+  numbers. Whether 1.4.5.8 does the same is not known.
 
 ## Phase A results (2026-12-24, 1.4.6.2+27049944, wine-mono 11.3.0)
 

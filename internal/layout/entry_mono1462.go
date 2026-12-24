@@ -88,8 +88,9 @@ var mono1462Entry = Entry{
 	LocalPlayer: ByAnchor,
 	Writes:      false,
 	// Each write is enabled after a live check (spec 055, phase B): life and
-	// mana, current and caps, the statLife-relative fields above.
-	WriteFeatures: []Feature{WritePlayerStats},
+	// mana, current and caps, the statLife-relative fields above; an item's own
+	// fields, edited in place.
+	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields},
 	Enabled:       true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
