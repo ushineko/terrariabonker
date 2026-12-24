@@ -599,3 +599,23 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 		})
 	}
 }
+
+/*
+Giving an item is the template write, whichever command asks for it.
+
+The fishing kit gives its rod and bait through GiveItem under the fishing-gear
+write; an entry that allows that and not templates would have had a template
+copied into a slot at numbers nobody checked (spec 055).
+*/
+func TestGivingAnItemNeedsTheTemplateWrite(t *testing.T) {
+	_, mem, svc := gateFixture(t)
+	plantVersionInto(mem, "1.4.6.2")
+	service.WatchRuntime(t, "wine-mono-11.3.0")
+	require.False(t, svc.CanWrite(layout.WriteItemTemplates), "the fixture's entry writes templates")
+	before := mem.Hex()
+
+	_, err := svc.GiveItem(2289, 1)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "give an item")
+	sameMemory(t, before, mem.Hex(), "something was written anyway")
+}

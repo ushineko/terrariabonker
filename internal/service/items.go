@@ -312,10 +312,7 @@ func (s *Service) SetItem(slot int, itemType int32, edit ItemEdit) error {
 		runtime's offsets overwrites the item's fields with the wrong ones.
 	*/
 	if ((changed && itemType != 0) || edit.Prefix != nil) && !s.CanWrite(layout.WriteItemTemplates) {
-		_, _, runtime := s.Support()
-		return &Error{Message: fmt.Sprintf("Terraria is running on %s, where this version of "+
-			"terrariabonker can edit an item's fields but not yet change its type or "+
-			"modifier, so nothing was changed (spec 052)", runtime)}
+		return s.noTemplates("change its type or modifier")
 	}
 	var block []byte
 	// Type zero clears the slot, and there is no template for "empty".
@@ -375,6 +372,15 @@ func applyEdit(inv *inventory.Inventory, slot int, edit ItemEdit) {
 	}
 }
 
+// noTemplates is the refusal of a write that copies an item template, under an
+// entry that can edit an item's fields but not yet put a template down.
+func (s *Service) noTemplates(what string) error {
+	_, _, runtime := s.Support()
+	return &Error{Message: fmt.Sprintf("Terraria is running on %s, where this version of "+
+		"terrariabonker can edit an item's fields but not yet %s, so nothing was changed "+
+		"(spec 052)", runtime, what)}
+}
+
 /*
 GiveItem puts a fully-statted item in the first empty main slot, and is which
 slot it used.
@@ -385,6 +391,14 @@ snapshot and occupied in the game -- and the give would land on top of a real it
 and destroy it.
 */
 func (s *Service) GiveItem(itemType, stack int32) (int, error) {
+	/*
+		A given item is a template copied into the slot, so it is the template
+		write whichever command asks for it: the fishing kit gives through here
+		under the fishing-gear write, and checked only that (spec 055).
+	*/
+	if !s.CanWrite(layout.WriteItemTemplates) {
+		return 0, s.noTemplates("give an item")
+	}
 	invs, err := s.allInventories()
 	if err != nil {
 		return 0, err
