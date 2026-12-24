@@ -322,7 +322,7 @@ func writeCache[T any](path string, found map[int32]T) {
 	}
 	/*
 		This runs privileged but writes into the user's own cache directory --
-		`sudo -E` keeps HOME -- so hand the result back or they cannot clear
+		internal/paths finds their home under sudo -- so hand the result back or they cannot clear
 		their own cache.
 	*/
 	giveBack(dir)

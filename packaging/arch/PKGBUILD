@@ -1,0 +1,64 @@
+# Maintainer: ushineko <https://github.com/ushineko>
+#
+# Builds terrariabonker from the checkout this file lives in, not from a
+# download: `makepkg` here and `make pkg-arch` at the repository root package
+# exactly the tree they are run in. The version is .tag at the repository root,
+# the same file `make build` stamps into the binaries; a test in
+# internal/buildinfo holds pkgver to it.
+#
+# The package owns /usr/bin, /usr/share/applications and /usr/share/icons. The
+# installer fynstall builds (fynstall.yaml) and install.sh write only under the
+# user's home, so neither shares a path with it (spec 053).
+pkgname=terrariabonker
+pkgver=0.45.3
+pkgrel=1
+pkgdesc="Live-memory trainer and item editor for Terraria under Proton"
+# The cheats are x86-64 machine code for the game's own build.
+arch=('x86_64')
+url="https://github.com/ushineko/terrariabonker"
+license=('MIT')
+# The CLI is static and re-runs itself under sudo to reach the game's memory.
+# The window is Fyne over GLFW, built with both the X11 and the Wayland back
+# end, so it needs OpenGL, X11 and Wayland at run time. The icon goes into the
+# hicolor theme's directories.
+depends=('sudo' 'hicolor-icon-theme' 'libgl' 'libx11' 'libxcursor' 'libxrandr' 'libxinerama' 'libxi' 'libxxf86vm' 'libxkbcommon' 'wayland')
+makedepends=('go' 'git' 'gcc' 'pkgconf' 'mesa' 'wayland-protocols')
+options=('!strip' '!debug') # Go binaries: stripped by the linker flags in the Makefile; no separate debug package
+source=()
+sha256sums=()
+
+# The repository root, two levels up from this file.
+_root="$(cd "${startdir}/../.." && pwd)"
+
+pkgver() {
+	tr -d 'v[:space:]' < "${_root}/.tag"
+}
+
+build() {
+	cd "${_root}"
+	# Go's module cache lives in the build user's home; the Makefile's LDFLAGS
+	# carry the version and the commit. GOFLAGS=-buildvcs=false: the tree may be
+	# owned by another user in CI, and the version is stamped by hand anyway.
+	export GOFLAGS="-buildvcs=false -mod=readonly"
+	make build build-gui VERSION="${pkgver}"
+}
+
+check() {
+	cd "${_root}"
+	# Headless: no game, no root, no display. Named trees rather than ./..., so
+	# makepkg's own pkg/ and src/ directories (when BUILDDIR is the PKGBUILD's)
+	# are not walked.
+	GOFLAGS="-buildvcs=false" go test ./assets/... ./cmd/... ./data/... ./internal/...
+}
+
+package() {
+	cd "${_root}"
+	install -Dm755 bin/terrariabonker "${pkgdir}/usr/bin/terrariabonker"
+	install -Dm755 bin/terrariabonker-gui "${pkgdir}/usr/bin/terrariabonker-gui"
+	install -Dm644 io.ushineko.terrariabonker.desktop \
+		"${pkgdir}/usr/share/applications/io.ushineko.terrariabonker.desktop"
+	install -Dm644 assets/terrariabonker.svg \
+		"${pkgdir}/usr/share/icons/hicolor/scalable/apps/terrariabonker.svg"
+	install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+	install -Dm644 README.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

@@ -8,9 +8,10 @@ put them where Windows keeps such things without eight platform switches.
 
 On Linux the answers are exactly the old spellings, deliberately not
 os.UserConfigDir: that honours XDG_CONFIG_HOME, which would move an existing
-user's state the day this shipped, and under `sudo -E` the CLI and the
-unprivileged window would have to agree on it too. HOME is what both already
-agree on.
+user's state the day this shipped, and the CLI under sudo and the unprivileged
+window would have to agree on it too. HOME is what both already agree on --
+except that as root under sudo the home is the invoking user's from the password
+database, never HOME (paths_unix.go's homeDir).
 
 Each caller keeps its own fallback for "no home directory", because they differ
 and that difference is not this package's to remove.

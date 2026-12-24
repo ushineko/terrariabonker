@@ -284,19 +284,32 @@ supported, and neither is macOS.
 
 - Terraria running under **Proton**. Force it in Steam under Properties → Compatibility.
   The cheats are derived against Proton's **wine-mono** runtime and require it.
-- A Go toolchain (1.26 or newer) to build. The CLI needs nothing else; the
-  control panel also needs CGO, OpenGL and X11/Wayland headers — on Arch/CachyOS
-  `sudo pacman -S go base-devel mesa libx11 libxcursor libxrandr libxinerama libxi libxkbcommon wayland`.
-- **Passwordless sudo.** Reading another process's memory needs root. The GUI itself stays
-  unprivileged and shells each action out, so it cannot answer a password prompt — without
-  a NOPASSWD rule the trainer and inventory do nothing (the panel says so, and the browser
-  tabs still work). Grant it with `sudo visudo`:
+- **Passwordless sudo for the control panel.** Reading another process's memory needs
+  root. The panel cannot answer a password prompt, so without a NOPASSWD rule the trainer
+  and inventory do nothing (the panel says so, and the browser tabs still work). The CLI
+  works without a rule, asking for your password in the terminal.
+
+  Add the rule with `sudo visudo`. It has to name the program exactly where your install
+  put it:
+
+  | Installed with | Path for the rule |
+  | --- | --- |
+  | the Arch package | `/usr/bin/terrariabonker` |
+  | the installer | `/home/youruser/.local/share/io.ushineko.terrariabonker/bin/terrariabonker` |
+  | `install.sh` | `/home/youruser/.local/bin/terrariabonker` |
 
   ```
-  youruser ALL=(root) NOPASSWD: /home/youruser/.local/bin/terrariabonker *
+  youruser ALL=(root) NOPASSWD: /usr/bin/terrariabonker *
   ```
 
-  That grants only this program. The CLI works without it, prompting for a password.
+  With the installer, `~/.local/bin/terrariabonker` is a link, and a rule that names the
+  link does not apply. Use the path in the table.
+
+  **Only the package's rule is limited to this program.** `/usr/bin/terrariabonker` belongs
+  to root. The other two are files in your home directory, which you, and any program
+  running as you, can replace, and sudo then runs the replacement as root without asking.
+  A rule for either is passwordless root for your whole account. If that is more than you
+  want to grant, install the package, or add no rule and use the CLI from a terminal.
 
 ## Installation
 
@@ -323,18 +336,76 @@ To build the installers yourself you need Go (1.26 or newer), `make` and a mingw
 
 ### Linux
 
+Three ways to install. One is enough; [more than one](#more-than-one-install) also works.
+
+**The installer** — for your user only, no root, nothing to build. Download
+`terrariabonker-<version>-linux-amd64-installer` from the
+[latest release](https://github.com/ushineko/terrariabonker/releases/latest), then:
+
+```bash
+chmod +x terrariabonker-*-linux-amd64-installer
+./terrariabonker-*-linux-amd64-installer
+```
+
+It puts both programs in `~/.local/share/io.ushineko.terrariabonker`, links
+`terrariabonker` and `terrariabonker-gui` into `~/.local/bin`, and adds a launcher entry.
+
+- **Upgrading** — close the panel, then run a newer installer. Your saved cheats and item
+  edits stay.
+- **Removing** — run `~/.local/share/io.ushineko.terrariabonker/uninstall`. Your saved
+  cheats and item edits stay, in `~/.config/terrariabonker`; the uninstaller says so.
+- **From a terminal or a script** — the release also carries
+  `terrariabonker-<version>-linux-amd64-cli-installer`, which asks its questions in the
+  terminal. `--yes` accepts the defaults and `--dry-run` lists every change without making
+  one.
+
+**The Arch package** — for Arch, CachyOS and other pacman systems. It installs to
+`/usr/bin` for every user, and is the one install whose sudo rule is limited to this
+program (see [Requirements](#linux)). Build it from a checkout:
+
+```bash
+git clone https://github.com/ushineko/terrariabonker
+cd terrariabonker
+make pkg-arch
+sudo pacman -U packaging/arch/terrariabonker-*.pkg.tar.zst
+```
+
+Remove it with `sudo pacman -R terrariabonker`.
+
+**`install.sh`** — from a checkout it builds both programs, which needs Go (1.26 or newer)
+and, for the control panel, a C compiler with the OpenGL and X11/Wayland headers: on
+Arch/CachyOS `sudo pacman -S go base-devel mesa libx11 libxcursor libxrandr libxinerama
+libxi libxkbcommon wayland`. A machine without the headers still gets a working CLI.
+
 ```bash
 git clone https://github.com/ushineko/terrariabonker
 cd terrariabonker
 ./install.sh
 ```
 
-Builds both binaries and installs `terrariabonker`, `terrariabonker-gui`, an icon and a
-desktop entry into `~/.local`. A machine without the GUI's headers still gets a working
-CLI. Re-run `./install.sh` after a `git pull`; remove with `./uninstall.sh`.
+A release's `linux-amd64` tarball carries the same script with both programs already
+built, so it needs none of that. Either way `terrariabonker`, `terrariabonker-gui`, an icon
+and a launcher entry go into `~/.local`. Run `./install.sh` again to upgrade; remove with
+`./uninstall.sh`.
 
-A tagged release also carries a prebuilt `linux-amd64` tarball with both binaries and the
-same installer.
+#### More than one install
+
+Every install uses the same saved cheats, item edits and window settings.
+
+- **The package beside the installer or `install.sh`.** They share no files, and each can
+  be removed without touching the other. Each control panel uses the CLI it was installed
+  with. The launcher shows one entry, which starts the copy in your home directory. In a
+  terminal, `terrariabonker` is whichever comes first on your `PATH`, usually the one in
+  `~/.local/bin`. The sudo rule is per copy: each needs its own path.
+- **The installer and `install.sh`** use the same names in `~/.local/bin`, so one of them
+  has those names at a time. Running the installer over an `install.sh` copy sets that
+  copy aside and puts it back when the installer's copy is removed. While the installer's
+  copy is present, `install.sh` and `uninstall.sh` stop without changing anything and say
+  how to remove it first.
+- **`install.sh` from a checkout and from a tarball** are the same install: the later run
+  replaces the earlier, and either `uninstall.sh` removes it.
+
+To build the installers yourself: `make installer` leaves them in `dist/`.
 
 ## Usage (CLI)
 
@@ -538,4 +609,10 @@ Every change worth telling a user about adds a line here under
 heading to the version and its date, and those lines become the release
 notes.
 
-### Unreleased
+### v0.45.3 (2026-12-24)
+
+- Linux has an installer: each release carries one with a setup window and one that runs in a terminal, for your user only, with nothing to build. See [Installation](#linux-1).
+- An Arch package for pacman systems, built from a checkout with `make pkg-arch`. It is the one install whose sudo rule is limited to this program.
+- The sudo rule this README gave now works as written. Before, the CLI asked sudo to keep its environment, which a rule naming only this program refuses, so every run failed with "you are not allowed to preserve the environment".
+- With a sudo rule that names only the CLI, the control panel no longer reports that sudo needs a password, and it starts its background worker instead of running every action one at a time.
+- `install.sh` and `uninstall.sh` stop without changing anything when the installer's copy is present, and say how to remove it first. A release tarball's `install.sh` installs the programs it carries, with no Go toolchain needed.

@@ -1,6 +1,6 @@
 # Spec 053: Installers, built by fynstall
 
-**Status**: IN PROGRESS — the Windows half is done, checked on Windows 11 and in CI, and its wizard run by the maintainer; the Linux half (the fynstall installer there, and the Arch package it has to live beside) is not started.
+**Status**: IN PROGRESS — both halves built and checked; what remains is the tagged release (v0.45.3) and its CI run carrying the installers.
 
 > **Note**: This work has no associated issue tracker ticket (personal utility).
 
@@ -34,7 +34,7 @@ has the same need. `make installer` builds both binaries and then the installers
 | Platform | What `make installer` leaves in `dist/` |
 | --- | --- |
 | Windows | `…-windows-amd64-installer.exe` (the wizard, built `--windowed`: no console on any Windows), `…-windows-amd64-cli-installer.exe` (asks in a terminal), and an uninstaller for each |
-| Linux | `…-linux-amd64-installer` and `…-linux-amd64-cli-installer` (to be confirmed by the Linux half) |
+| Linux | `…-linux-amd64-installer` and `…-linux-amd64-cli-installer`, and an uninstaller for each |
 
 The fynstall version is pinned in the `Makefile` (`FYNSTALL_VERSION`), installed on first
 use as the linter is. It is a build tool and not a dependency of either binary, so `go.mod`
@@ -44,7 +44,7 @@ does not name it. The pin matters: an installer is tied to the fynstall that bui
 
 Per-user, no administrator, on both platforms.
 
-| | Windows | Linux (fynstall's defaults; to be confirmed) |
+| | Windows | Linux (fynstall's defaults, measured 2026-12-24) |
 | --- | --- | --- |
 | Programs | `%LOCALAPPDATA%\Programs\io.ushineko.terrariabonker\bin\` | `~/.local/share/io.ushineko.terrariabonker/bin/` |
 | By name | that `bin\` on the user's `PATH` | links in `~/.local/bin` |
@@ -79,7 +79,7 @@ The build workflow gains a Windows job: tests, `make installer`, a run of each i
 artifact. The release job attaches them beside the Linux tarball and writes one
 `SHA256SUMS` over everything attached.
 
-## The Linux half (not started)
+## The Linux half
 
 Two things, which have to work together and with what exists:
 
@@ -120,6 +120,47 @@ Known points of contact, each to be measured rather than assumed:
   `~/.cache/terrariabonker`. That is intended: they are one person's settings.
 - **Scopes.** The manifest offers `user` only. `scopes` is one key for both platforms.
 
+### What was measured (2026-12-24, CachyOS, sudo 1.9.17p2, KDE Plasma on Wayland)
+
+- **Files.** The package beside the installer on the maintainer's machine, in both orders,
+  and beside `install.sh` in a scratch home, in both orders: `pacman -Qkk` reported 0
+  altered files after every step, the per-user copy's files hashed the same before and
+  after, and removing either left the other working. The installer over an `install.sh`
+  copy set it aside and put it back byte for byte (binary hash, desktop entry); while the
+  installer's copy is present, `install.sh` and `uninstall.sh` stop without changing
+  anything.
+- **Which CLI a window drives.** Each window started its worker on its own CLI:
+  `/usr/bin/terrariabonker serve` from the package's, the install directory's from the
+  installer's (reached through the `~/.local/bin` link).
+- **The launcher.** With the package and the installer's copy both present, one
+  TerrariaBonker entry, with its icon (the maintainer, on KDE Wayland).
+- **sudo.** The CLI elevates by its real path (`os.Executable`), never the link. With
+  temporary rules for `nobody` (a match then fails in PAM, as the account is locked; no
+  match asks for a password): a rule naming the `~/.local/bin` link does not match the
+  real path, and `sudo -n true` matches no rule narrower than ALL. With a rule for the
+  maintainer placed last: **`sudo -E` is refused under a rule without SETENV** -- "sorry,
+  you are not allowed to preserve the environment" -- so the rule the README had always
+  given never worked; with SETENV it does.
+
+### Elevating without -E
+
+SETENV was not the fix: the CLI took its config and cache directories from HOME, so a
+rule with SETENV would let its user choose where a root process writes, and the package's
+rule would no longer be limited to this program. Instead:
+
+- The CLI re-runs itself as `sudo <its path> <args>` (`internal/proc`, `elevateArgv`).
+- As root with `SUDO_UID` set, `internal/paths` takes the home from the password database
+  for that uid, and never from HOME. HOME stays the answer unprivileged, in a real root
+  shell, and when the uid is unknown.
+- The window launches `sudo -n <cli>`, and judges passwordless sudo by running exactly
+  that with `--version`, not `sudo -n true`, which a rule naming only the CLI does not
+  cover (`internal/gui`, `privilegeReady`).
+
+Measured end to end with the package and the README's rule, unchanged, as the last match:
+`terrariabonker status` elevated itself and read the game; the root side, started with
+HOME=/root and SUDO_UID=1000, opened `/home/nverenin/.config/terrariabonker/patches.json`;
+the window's worker ran as root.
+
 ## Acceptance criteria
 
 Windows
@@ -145,20 +186,38 @@ Windows
 
 Linux
 - [ ] `make installer` on Linux leaves both installers in `dist/`, and `make release`
-      and the workflow carry them.
-- [ ] A per-user fynstall install and uninstall on Linux, each checked against what it
-      says it will write; the launcher entry shows the icon on KDE Wayland.
-- [ ] `packaging/arch/PKGBUILD` builds with `makepkg` from the checkout, and its
-      `namcap` findings are read.
-- [ ] Each pair of install methods present together, in both orders, and each removed
+      and the workflow carry them. Locally done: `make release` leaves the tarball, both
+      installers, their uninstallers and `SHA256SUMS`. The workflow's run is pending
+      the push.
+- [x] A per-user fynstall install and uninstall on Linux, each checked against what it
+      says it will write; the launcher entry shows the icon on KDE Wayland. The install in
+      a scratch home wrote exactly what `--dry-run` listed and nothing else but KDE's
+      menu cache, and its uninstall left only `~/.config`; the icon was reported by the
+      maintainer.
+- [x] `packaging/arch/PKGBUILD` builds with `makepkg` from the checkout, and its
+      `namcap` findings are read. `make pkg-arch` builds it, `check()` running the tests.
+      namcap: an error for `$startdir` (deliberate: it packages the checkout; an AUR
+      package would need a `source=`), warnings for no PIE or full RELRO (a Go build
+      without `-buildmode=pie`), unused X11/Wayland libraries, glibc not listed, and
+      `sudo` possibly unneeded (it is needed). None stops the package working.
+- [x] Each pair of install methods present together, in both orders, and each removed
       while the other stays: no file of one is removed or replaced by the other without
       being put back, each window drives its own CLI, and the launcher shows one entry.
-- [ ] The sudo path measured for each install method, and the README's NOPASSWD rule
-      and its warning written from the measurement.
-- [ ] The README's Linux installation section covers the installer and the package, and
+      See "What was measured".
+- [x] The sudo path measured for each install method, and the README's NOPASSWD rule
+      and its warning written from the measurement. The measurement found the rule
+      unusable; the CLI and window now elevate without -E (headless tests, four mutants
+      killed), and the rule works as written.
+- [x] The README's Linux installation section covers the installer and the package, and
       says what to do when more than one is present.
 
 ## Risks & assumptions
+
+- **Elevating without -E changes what the CLI sees as root.** sudo's env_reset now
+  applies, so only HOME mattered, and that is resolved from the password database. A user
+  the password database cannot answer for (a directory service the static CLI's pure-Go
+  lookup does not read) falls back to root's HOME: the CLI works, and its state is root's
+  rather than theirs.
 
 - **The installers are not signed.** Windows SmartScreen may warn on a downloaded
   installer. The README says so. Signing is out of scope.

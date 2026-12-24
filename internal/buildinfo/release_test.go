@@ -32,3 +32,24 @@ func TestTheInstallerCarriesTheReleaseVersion(t *testing.T) {
 	require.Len(t, found, 1, "fynstall.yaml should hold exactly one version key")
 	require.Equal(t, want, found[0][1], "fynstall.yaml's app.version is not .tag's")
 }
+
+/*
+The Arch package says the version too.
+
+makepkg reads pkgver from .tag when it builds (the PKGBUILD's pkgver function)
+and writes the result back into the file, so a stale literal builds the right
+package. It is still what a person reading packaging/arch/PKGBUILD, or the AUR's
+page for it, is told the version is.
+*/
+func TestTheArchPackageCarriesTheReleaseVersion(t *testing.T) {
+	tag, err := os.ReadFile("../../.tag")
+	require.NoError(t, err)
+	want := strings.TrimPrefix(strings.TrimSpace(string(tag)), "v")
+	require.NotEmpty(t, want, ".tag holds no version")
+
+	pkgbuild, err := os.ReadFile("../../packaging/arch/PKGBUILD")
+	require.NoError(t, err)
+	found := regexp.MustCompile(`(?m)^pkgver=(\S+)`).FindAllStringSubmatch(string(pkgbuild), -1)
+	require.Len(t, found, 1, "the PKGBUILD should hold exactly one pkgver")
+	require.Equal(t, want, found[0][1], "the PKGBUILD's pkgver is not .tag's")
+}

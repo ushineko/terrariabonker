@@ -23,6 +23,21 @@ USAGE
     esac
 done
 
+# With the installer's copy present (fynstall.yaml), the names in ~/.local/bin
+# and the desktop entry are its own, and it holds whatever install.sh had put
+# there to put back when it goes. Removing them here would break that copy and
+# leave this one to come back later, so this script changes nothing (spec 053).
+INSTALLER_RECORD="${XDG_DATA_HOME:-$HOME/.local/share}/fynstall/installs/$APP_ID.json"
+INSTALLER_UNINSTALL="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID/uninstall"
+if [ -e "$INSTALLER_RECORD" ]; then
+    echo "Error: $APP_NAME is installed here by its installer, and the files this"
+    echo "       script removes are that copy's. Nothing was changed."
+    echo "       Remove that copy first:  $INSTALLER_UNINSTALL"
+    echo "       It puts back whatever install.sh had installed; run this script"
+    echo "       again afterwards to remove that too."
+    exit 1
+fi
+
 echo "Uninstalling $APP_NAME..."
 
 for bin in "$APP_NAME" "$APP_NAME-gui"; do

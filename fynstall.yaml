@@ -10,7 +10,7 @@ app:
   id: io.ushineko.terrariabonker
   name: TerrariaBonker
   # .tag's, without the v. A test holds the two together (internal/buildinfo).
-  version: 0.45.2
+  version: 0.45.3
   publisher: ushineko
   icon: assets/terrariabonker.png
 
@@ -34,6 +34,8 @@ payload:
     dst: bin/terrariabonker-gui{exe}
   - src: README.md
     dst: share/doc/README.md
+  - src: LICENSE
+    dst: share/doc/LICENSE
 
 ui:
   # The finish page offers to start the window.

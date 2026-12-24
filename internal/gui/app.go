@@ -305,7 +305,7 @@ func (u *ui) resolve(o Options) {
 	if u.cli == "" {
 		u.cli = findCLI(os.Executable, exec.LookPath)
 	}
-	u.sudoOK = privilegeReady()
+	u.sudoOK = privilegeReady(u.cli)
 }
 
 /*

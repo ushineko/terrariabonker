@@ -261,7 +261,7 @@ func TestTheCatalogPublishesTheDrawData(t *testing.T) {
 /*
 Everything written under the user's home is handed back to them.
 
-The scan runs privileged and `sudo -E` keeps HOME, so the cache lands in their
+The scan runs privileged and internal/paths finds their home, so the cache lands in their
 own directory owned by root -- where they cannot clear it, and where the
 directory around it stays user-writable. The handing back cannot be exercised
 without being root, so what is checked is that it is asked for, on every path

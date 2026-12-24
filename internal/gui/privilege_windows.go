@@ -20,7 +20,7 @@ func cliLauncher(cli string) (string, []string) {
 
 // privilegeReady is always true on Windows: no elevation step stands between
 // the window and a working CLI run.
-func privilegeReady() bool { return true }
+func privilegeReady(string) bool { return true }
 
 // createNoWindow is CREATE_NO_WINDOW: start a console program with no console.
 const createNoWindow = 0x08000000

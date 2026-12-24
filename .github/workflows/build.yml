@@ -4,8 +4,8 @@ name: Build
 # wine-mono under Proton on one and by .NET Framework on the other (spec 052).
 # There is nothing to build for macOS.
 #
-# A release carries the Linux tarball and the Windows installers, which fynstall
-# builds from fynstall.yaml (spec 053).
+# A release carries the Linux tarball and an installer pair for each platform,
+# which fynstall builds from fynstall.yaml (spec 053).
 #
 # The version is .tag, which the Makefile stamps into internal/buildinfo.
 
@@ -38,7 +38,7 @@ jobs:
       run: make lint
 
   build:
-    name: Build the tarball
+    name: Build the tarball and the installers (Linux)
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -64,10 +64,29 @@ jobs:
         [ "$WANT" = "$GOT" ] || { echo "::error::the CLI reports $GOT, .tag says $WANT"; exit 1; }
         ./bin/terrariabonker-gui --version
         ./bin/terrariabonker --help > /dev/null
+    - name: Run the command-line installer, and what it installed
+      # The runner's home is nobody's, so this is a whole per-user install and
+      # its removal, where the Windows job stops at the plan: the CLI by the
+      # name the installer links, then nothing of it left.
+      run: |
+        WANT=$(tr -d 'v[:space:]' < .tag)
+        "dist/terrariabonker-$WANT-linux-amd64-installer" --version | grep -F "TerrariaBonker $WANT installer"
+        "dist/terrariabonker-$WANT-linux-amd64-cli-installer" --version | grep -F "TerrariaBonker $WANT installer"
+        "dist/terrariabonker-$WANT-linux-amd64-cli-installer" --dry-run --yes
+        "dist/terrariabonker-$WANT-linux-amd64-cli-installer" --yes
+        GOT=$("$HOME/.local/bin/terrariabonker" --version | awk '{print $3}')
+        [ "$WANT" = "$GOT" ] || { echo "::error::the installed CLI reports $GOT, .tag says $WANT"; exit 1; }
+        "$HOME/.local/share/io.ushineko.terrariabonker/uninstall"
+        [ ! -e "$HOME/.local/bin/terrariabonker" ] || { echo "::error::the uninstaller left the CLI's link"; exit 1; }
+        [ ! -e "$HOME/.local/share/io.ushineko.terrariabonker" ] || { echo "::error::the uninstaller left the install directory"; exit 1; }
     - uses: actions/upload-artifact@v4
       with:
         name: linux-amd64
-        path: dist/*
+        path: |
+          dist/*-linux-amd64.tar.gz
+          dist/*-linux-amd64-installer
+          dist/*-linux-amd64-cli-installer
+        if-no-files-found: error
 
   windows:
     name: Test + installers (Windows)
@@ -127,10 +146,8 @@ jobs:
         path: dist
         merge-multiple: true
     - name: One checksum file for everything attached
-      # The tarball's job wrote one for the tarball alone.
       run: |
         cd dist
-        rm -f SHA256SUMS
         sha256sum * > SHA256SUMS
         cat SHA256SUMS
     - name: Create Release

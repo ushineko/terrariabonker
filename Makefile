@@ -109,18 +109,20 @@ build-gui: ## Build the window (needs CGO, OpenGL and X11/Wayland headers)
 	CGO_ENABLED=1 go build -tags $(FYNE_TAGS) -ldflags='$(GUI_LDFLAGS)' -trimpath -o bin/terrariabonker-gui$(EXE) ./cmd/terrariabonker-gui
 
 .PHONY: release
-release: build build-gui ## Package both binaries into dist/ with a checksum file
+release: ## Package the Linux release into dist/: the tarball, the installers, a checksum file
+	@rm -rf dist
+	@$(MAKE) --no-print-directory installer
 	@set -e; \
-	rm -rf dist; mkdir -p dist; \
 	stage=$$(mktemp -d); trap 'rm -rf "$$stage"' EXIT; \
 	dir="$$stage/terrariabonker-$(VERSION)-linux-amd64"; \
 	mkdir -p "$$dir"; \
 	cp bin/terrariabonker bin/terrariabonker-gui "$$dir/"; \
-	cp README.md install.sh uninstall.sh io.ushineko.terrariabonker.desktop "$$dir/"; \
+	cp README.md LICENSE install.sh uninstall.sh io.ushineko.terrariabonker.desktop "$$dir/"; \
 	mkdir -p "$$dir/assets"; cp assets/terrariabonker.svg "$$dir/assets/"; \
+	mkdir -p "$$dir/tools"; cp tools/kwin_rule.sh "$$dir/tools/"; \
 	tar -C "$$stage" -czf "dist/terrariabonker-$(VERSION)-linux-amd64.tar.gz" \
 		"terrariabonker-$(VERSION)-linux-amd64"; \
-	cd dist && (sha256sum *.tar.gz 2>/dev/null || shasum -a 256 *.tar.gz) > SHA256SUMS
+	cd dist && (sha256sum *.tar.gz *-installer 2>/dev/null || shasum -a 256 *.tar.gz *-installer) > SHA256SUMS
 	@ls -l dist/
 
 .PHONY: install-fynstall
@@ -142,6 +144,13 @@ installer: build build-gui install-fynstall ## Build the installers for this pla
 	$(FYNSTALL) build $(FYNSTALL_FLAGS)
 	@ls -l dist/
 
+.PHONY: pkg-arch
+pkg-arch: ## Build the Arch Linux package from this checkout (needs makepkg)
+	@# BUILDDIR outside the tree: makepkg's pkg/ and src/ have no business
+	@# inside a Go module.
+	cd packaging/arch && BUILDDIR="$$(mktemp -d)" makepkg -sf --noconfirm
+	@ls -l packaging/arch/*.pkg.tar.zst
+
 .PHONY: install
 install: ## Install both binaries, the desktop entry and the icon into ~/.local
 	./install.sh
@@ -152,4 +161,4 @@ uninstall: ## Remove what install put in ~/.local, leaving your data alone
 
 .PHONY: clean
 clean: ## Remove build artifacts
-	@rm -rf bin/ dist/ coverage.out
+	@rm -rf bin/ dist/ coverage.out packaging/arch/pkg packaging/arch/src packaging/arch/*.pkg.tar.zst

@@ -12,9 +12,10 @@ import (
 /*
 Handing back what the privileged side wrote.
 
-The memory work needs root, and the CLI gets there by re-execing under `sudo -E`
--- which keeps HOME pointing at the *user's* home. So a cache written by the
-privileged side lands in their own directory owned by root, where they cannot
+The memory work needs root, and the CLI gets there by re-execing under sudo,
+where internal/paths still puts its files in the *user's* home (the invoking
+user's, from the password database). So a cache written by the privileged side
+lands in their own directory owned by root, where they cannot
 clear it without sudo, inside a directory that stays user-writable. The second
 half of that is the worse half: root would be reading back a file an
 unprivileged process could have replaced.
@@ -43,9 +44,9 @@ var (
 GiveBackToUser hands a file or directory this process wrote as root back to the
 user who invoked it.
 
-Only paths inside that user's own home are handed over. Without `sudo -E` HOME is
-root's and the cache lands under /root instead -- and handing *that* over would
-widen write access to a path inside root's home rather than fix anything.
+Only paths inside that user's own home are handed over. Anything else -- a real
+root shell, whose cache lands under /root -- stays root's: handing *that* over
+would widen write access to a path inside root's home rather than fix anything.
 
 Best effort by design: a cache that cannot be chowned is still a usable cache,
 so every failure here is swallowed.
