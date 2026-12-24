@@ -12,10 +12,13 @@ quietly matches nothing.
 const (
 	// Build1457s24825745 is 1.4.5.7, the build the cheats were first derived on.
 	Build1457s24825745 = "1.4.5.7+24825745"
-	// Build1458s24893155 is 1.4.5.8, the build running on Linux and Windows today.
+	// Build1458s24893155 is 1.4.5.8, the build the .NET Framework entry was
+	// measured on.
 	Build1458s24893155 = "1.4.5.8+24893155"
+	// Build1462s27049944 is 1.4.6.2, Steam's build from 2026-12 (spec 055).
+	Build1462s27049944 = "1.4.6.2+27049944"
 )
 
 // SeenBuilds is every declared build key. A key in a table that is not one of
 // these was spelt there rather than named.
-var SeenBuilds = []string{Build1457s24825745, Build1458s24893155}
+var SeenBuilds = []string{Build1457s24825745, Build1458s24893155, Build1462s27049944}

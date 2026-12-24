@@ -180,3 +180,42 @@ func TestAnImpossibleMyPlayerIsRefused(t *testing.T) {
 	_, ok := locate.ResolveLocalPlayer(mem)
 	require.False(t, ok, "an out-of-range myPlayer was trusted")
 }
+
+/*
+The local player is read at the entry's statLife-in-object, not 1.4.5.8's.
+
+1.4.6.2 moved every Player field 0x10 further into the object (spec 055,
+cmd/monofields: statLife 0x748). The player is planted at the new distance: the
+1.4.6.2 locator lands on it, and the 1.4.5.8 one, reading 0x10 short, finds no
+valid block there rather than somebody else's numbers.
+*/
+func TestTheLocalPlayerIsReadAtTheEntrysDistance(t *testing.T) {
+	mem := memtest.New(lpBase, lpSize)
+	life := plantLocalPlayer(mem, 2, "hero")
+	// Move the planted player 0x10 further into its object.
+	moved := life + 0x10
+	mem.PokeBytes(life-0x6C0-0x10, make([]byte, 0x6C0+0x20))
+	mem.PlantPlayer(moved, []int32{100, 100, 100, 20, 20, 20}, lpName)
+
+	e1462, support := layout.Select(layout.Build1462s27049944, "wine-mono-11.3.0")
+	require.Equal(t, layout.Supported, support)
+	require.Equal(t, 0x748, e1462.Player.LifeInObject)
+
+	got, ok := locate.With(e1462).ResolveLocalPlayer(mem)
+	require.True(t, ok, "the 1.4.6.2 locator resolved no player")
+	require.Equal(t, moved, got.LifeAddr)
+	require.Equal(t, "hero", got.Name)
+
+	_, ok = locate.With(layout.Mono()).ResolveLocalPlayer(mem)
+	require.False(t, ok, "the 1.4.5.8 locator read a player 0x10 short of the real one")
+}
+
+// Main's static base comes from the entry's Main.player offset.
+func TestMainStaticBaseUsesTheEntrysOffset(t *testing.T) {
+	mem := memtest.New(lpBase, lpSize)
+	plantLocalPlayer(mem, 0, "hero")
+	e1462, _ := layout.Select(layout.Build1462s27049944, "wine-mono-11.3.0")
+	base, ok := locate.With(e1462).MainStaticBase(mem)
+	require.True(t, ok)
+	require.EqualValues(t, lpPlayerStatic-0xAA0, base)
+}

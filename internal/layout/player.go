@@ -53,6 +53,13 @@ const (
 	*/
 	PickSpeedOff  = 0x1A0
 	BlockRangeOff = 0x2C0
+	/*
+		LifeInObjectOff is Player.statLife from the start of the Player object,
+		header included: how a Player reference becomes a statLife address. It
+		lived in internal/locate as StatLifeFromObj until spec 055 made it entry
+		data (PlayerFields.LifeInObject), because 1.4.6.2 moved it to 0x748.
+	*/
+	LifeInObjectOff = 0x738
 )
 
 // playerOffsets is the constants above under the Python's names for them.
@@ -69,4 +76,5 @@ var playerOffsets = map[string]int64{
 	"SELECTED_ITEM_OFF":  SelectedItemOff,
 	"PICK_SPEED_OFF":     PickSpeedOff,
 	"BLOCK_RANGE_OFF":    BlockRangeOff,
+	"LIFE_IN_OBJECT_OFF": LifeInObjectOff,
 }

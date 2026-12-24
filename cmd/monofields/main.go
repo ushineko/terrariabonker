@@ -18,7 +18,8 @@ bytes further on. Deliberately, nothing here walks MonoVTable or MonoClass:
 those layouts shift between mono builds, and avoiding them is what makes this
 survive an update.
 
-	sudo monofields --verify              # check this project's constants
+	sudo monofields --verify              # check the newest wine-mono entry
+	sudo monofields --verify --entry wine-mono   # check another entry
 	sudo monofields active tileCollide    # what does the runtime say?
 	sudo monofields --dump 0x02852ee8     # every field of one class
 
@@ -27,6 +28,7 @@ Read-only. It never writes to the game.
 package main
 
 import (
+	"bytes"
 	"encoding/binary"
 	"flag"
 	"fmt"
@@ -35,51 +37,124 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ushineko/terrariabonker/internal/layout"
 	"github.com/ushineko/terrariabonker/internal/proc"
 )
 
 /*
-expected is what this project believes, grouped by the class that *declares*
-each field.
+expectedFor is what this project believes under one version-table entry, grouped
+by the class that *declares* each field.
 
+Built from the entry itself, so --verify checks the table the program reads and
+not a copy of it (spec 055: a hand copy here was 1.4.5.8's when 1.4.6.2 came).
 An inherited field lives on the base class and does not appear in the
 subclass's own table, so `position` is checked against Entity rather than
-Projectile. Keep this in step with internal/layout.
+Projectile.
 */
-var expected = map[string]map[string]uint32{
-	"Entity": {
-		"whoAmI": 0x008, "position": 0x00C, "velocity": 0x014, "oldPosition": 0x01C,
-		"direction": 0x030, "width": 0x034, "height": 0x038, "wet": 0x03C,
+func expectedFor(e layout.Entry) map[string]map[string]uint32 {
+	life := e.Player.LifeInObject
+	fromLife := func(off int) uint32 { return uint32(life + off) } //nolint:gosec // a field inside the object
+	u := func(off int) uint32 { return uint32(off) }               //nolint:gosec // a field offset
+	out := map[string]map[string]uint32{
+		"Entity": {
+			"whoAmI": u(e.Spawn.WhoAmI), "position": u(e.Spawn.Position),
+			"velocity": u(e.Spawn.Velocity), "oldPosition": u(e.Spawn.OldPosition),
+			"width": u(e.NPC.Width), "height": u(e.NPC.Height),
+		},
+		"Projectile": {
+			"ai": u(e.Projectiles.AIOff), "localAI": u(e.Projectiles.LocalAIOff),
+			"active": u(e.Projectiles.ActiveOff), "bobber": u(e.Projectiles.BobberOff),
+			"scale": u(e.Projectiles.ScaleOff), "type": u(e.Projectiles.TypeOff),
+			"timeLeft": u(e.Projectiles.TimeLeftOff), "penetrate": u(e.Projectiles.PenetrateOff),
+			"maxPenetrate": u(e.Projectiles.MaxPenetrateOff),
+			"tileCollide":  u(e.Projectiles.TileCollideOff), "extraUpdates": u(e.Projectiles.ExtraUpdatesOff),
+		},
+		"Item": {
+			"type": u(e.Item.Type), "stack": u(e.Item.Stack), "useAnimation": u(e.Item.UseAnim),
+			"useTime": u(e.Item.UseTime), "pick": u(e.Item.Pick), "tileBoost": u(e.Item.TileBoost),
+			"damage": u(e.Item.Damage), "knockBack": u(e.Item.Knockback), "scale": u(e.Item.Scale),
+			"shootSpeed": u(e.Item.ShootSpeed), "shoot": u(e.Item.Shoot), "mana": u(e.Item.Mana),
+			"crit": u(e.Item.Crit), "prefix": u(e.Item.Prefix), "rare": u(e.Item.Rare),
+			"defense": u(e.Item.Defense), "buffType": u(e.Item.BuffType),
+			"fishingPole": u(e.Item.FishingPole), "bait": u(e.Item.Bait),
+			"autoReuse": u(e.Item.AutoReuse), "accessory": u(e.Item.Accessory),
+			"favorited": u(e.Item.Favorited), "consumable": u(e.Item.Consumable),
+			"melee": u(e.Item.Melee), "magic": u(e.Item.Magic), "ranged": u(e.Item.Ranged),
+			"summon": u(e.Item.Summon), "healLife": u(e.Content.HealLife),
+			"healMana": u(e.Content.HealMana), "createTile": u(e.Content.CreateTile),
+			"headSlot": u(e.Content.HeadSlot), "bodySlot": u(e.Content.BodySlot),
+			"legSlot": u(e.Content.LegSlot), "placeStyle": u(e.Recipes.PlaceStyle),
+			"value": u(e.Selling.ItemValue),
+		},
+		// The six life and mana fields were added on 2026-10-08, when statLifeMax
+		// and statLifeMax2 turned out to have been named the wrong way round for
+		// as long as the project had used them: nothing here asked the runtime.
+		"Player": {
+			"statLifeMax": fromLife(e.Player.LifeMaxFromLife), "statLifeMax2": fromLife(e.Player.LifeMax2FromLife),
+			"statLife": fromLife(0), "statMana": fromLife(e.Player.ManaFromLife),
+			"statManaMax": fromLife(e.Player.ManaMaxFromLife), "statManaMax2": fromLife(e.Player.ManaMax2FromLife),
+			"name": fromLife(e.Player.NameFromLife), "inventory": fromLife(e.Player.InventoryFromLife),
+			"buffType": fromLife(e.Player.BuffTypeFromLife), "buffTime": fromLife(e.Player.BuffTimeFromLife),
+			"bank": fromLife(e.Selling.BankFromLife),
+		},
+		"NPC": {
+			"type": u(e.NPC.Type), "netID": u(e.NPC.NetID), "lifeMax": u(e.NPC.LifeMax),
+			"damage": u(e.NPC.Damage), "defense": u(e.NPC.Defense), "boss": u(e.NPC.Boss),
+			"townNPC": u(e.NPC.Town), "active": u(e.NPC.Active), "color": u(e.NPC.Color),
+		},
+		"Main": {
+			"maxTilesX": u(e.Main.MaxTiles), "worldName": u(e.Main.WorldName), "tile": u(e.Main.Tile),
+			"npc": u(e.Main.NPC), "projectile": u(e.Main.Projectile), "recipe": u(e.Main.Recipe),
+			"player": u(e.Main.Player), "npcFrameCount": u(e.Main.NPCFrameCount),
+		},
+	}
+	for name, off := range e.PlayerValues {
+		out["Player"][name] = fromLife(off)
+	}
+	for class, fields := range beliefs[e.Name] {
+		for name, off := range fields {
+			out[class][name] = off
+		}
+	}
+	return out
+}
+
+/*
+beliefs are fields this project relies on or watches that are not entry data,
+measured per entry. Verified all the same, so that "unverified" never quietly
+becomes "forgotten".
+*/
+var beliefs = map[string]map[string]map[string]uint32{
+	"wine-mono": {
+		"Entity":     {"direction": 0x030, "wet": 0x03C},
+		"Projectile": {"alpha": 0x098, "aiStyle": 0x0B0, "damage": 0x0BC, "hostile": 0x0C8, "knockBack": 0x0CC, "friendly": 0x0D0},
+		"Player":     {"itemAnimation": 0x0BCC},
 	},
-	"Projectile": {
-		"ai": 0x044, "localAI": 0x048, "active": 0x078, "bobber": 0x088,
-		"scale": 0x08C, "type": 0x094, "alpha": 0x098, "aiStyle": 0x0B0,
-		"timeLeft": 0x0B4, "damage": 0x0BC, "hostile": 0x0C8, "knockBack": 0x0CC,
-		"friendly": 0x0D0, "penetrate": 0x0D4, "maxPenetrate": 0x0DC,
-		"tileCollide": 0x100, "extraUpdates": 0x104,
-	},
-	"Item": {
-		"useAnimation": 0x080, "useTime": 0x084, "pick": 0x090, "damage": 0x0AC,
-		"knockBack": 0x0B0, "healLife": 0x0B4, "healMana": 0x0B8, "scale": 0x0CC,
-		"shootSpeed": 0x100, "mana": 0x11C, "crit": 0x150, "prefix": 0x15C,
-	},
-	// The six life and mana fields were added on 2026-10-08, when statLifeMax and
-	// statLifeMax2 turned out to have been named the wrong way round for as long as
-	// the project had used them: nothing here asked the runtime about them.
-	"Player": {
-		"statLifeMax": 0x730, "statLifeMax2": 0x734, "statLife": 0x738,
-		"statMana": 0x73C, "statManaMax": 0x740, "statManaMax2": 0x744,
-		"itemAnimation": 0x0BCC,
+	"wine-mono 1.4.6.2": {
+		"Entity":     {"direction": 0x030, "wet": 0x03C},
+		"Projectile": {"alpha": 0x098, "aiStyle": 0x0B0, "damage": 0x0BC, "hostile": 0x0C8, "knockBack": 0x0CC, "friendly": 0x0D0},
+		"Player":     {"itemAnimation": 0x0BDC},
 	},
 }
 
 /*
-notWritten is what this project knows about and deliberately does not write.
-
-Verified all the same, so that "unverified" never quietly becomes "forgotten".
+notWrittenFor is what this project knows about and deliberately does not write,
+per entry: listed so --verify can mark it.
 */
-var notWritten = map[string]map[string]uint32{
-	"Item": {"armorPenetration": 0x154, "bonusTagDamage": 0x158, "reuseDelay": 0x164},
+var notWrittenFor = map[string]map[string]map[string]uint32{
+	"wine-mono":         {"Item": {"armorPenetration": 0x154, "bonusTagDamage": 0x158, "reuseDelay": 0x164}},
+	"wine-mono 1.4.6.2": {"Item": {"armorPenetration": 0x14C, "bonusTagDamage": 0x150, "reuseDelay": 0x15C}},
+}
+
+// monoEntry is the wine-mono entry of that name, or the table's first (newest)
+// wine-mono entry when the name is empty.
+func monoEntry(name string) (layout.Entry, bool) {
+	for _, e := range layout.Entries {
+		if e.Family == layout.WineMono && (name == "" || e.Name == name) {
+			return e, true
+		}
+	}
+	return layout.Entry{}, false
 }
 
 // maxSaneOffset bounds a plausible field: anything past this is a false
@@ -91,10 +166,39 @@ type field struct {
 	class  uint32
 	name   string
 	offset uint32
+	// attrs and kind are the field's MonoType: its FIELD_ATTRIBUTE_* flags and
+	// its MonoTypeEnum. Read only by --dump.
+	attrs uint16
+	kind  byte
+}
+
+/*
+The MonoType of a field, 32-bit: a data word, then attrs:16 and type:8 packed
+into the next. FIELD_ATTRIBUTE_STATIC is what tells a static's offset, which
+indexes static storage, from an instance field's. The type says whether a field
+holds a reference, which a copy between two objects must not carry across.
+*/
+const fieldAttrStatic = 0x10
+
+var kindNames = map[byte]string{
+	0x02: "bool", 0x03: "char", 0x04: "i1", 0x05: "u1", 0x06: "i2", 0x07: "u2",
+	0x08: "i4", 0x09: "u4", 0x0A: "i8", 0x0B: "u8", 0x0C: "r4", 0x0D: "r8",
+	0x0E: "string*", 0x11: "valuetype", 0x12: "class*", 0x13: "var", 0x14: "array*",
+	0x15: "generic", 0x18: "i", 0x19: "u", 0x1C: "object*", 0x1D: "szarray*",
+}
+
+// kindName is a MonoTypeEnum's name; a reference type's ends in "*". A generic
+// instance may be either, which is why it is named rather than guessed.
+func kindName(k byte) string {
+	if n, ok := kindNames[k]; ok {
+		return n
+	}
+	return fmt.Sprintf("type%#02x", k)
 }
 
 func main() {
 	verify := flag.Bool("verify", false, "check this project's offsets against the runtime")
+	entryName := flag.String("entry", "", "the version-table entry --verify checks (default: the newest wine-mono one)")
 	dump := flag.String("dump", "", "dump every field of a MonoClass")
 	flag.Parse()
 
@@ -112,7 +216,12 @@ func main() {
 
 	switch {
 	case *verify:
-		os.Exit(runVerify(mem, regions))
+		e, ok := monoEntry(*entryName)
+		if !ok {
+			fmt.Fprintf(os.Stderr, "no wine-mono entry named %q\n", *entryName)
+			os.Exit(2)
+		}
+		os.Exit(runVerify(mem, regions, e))
 	case *dump != "":
 		class, err := strconv.ParseUint(strings.TrimPrefix(*dump, "0x"), 16, 32)
 		if err != nil {
@@ -122,7 +231,11 @@ func main() {
 		rows := dumpClass(mem, regions, uint32(class)) //nolint:gosec // parsed as 32 bits
 		fmt.Printf("class %#010x: %d named fields\n\n", class, len(rows))
 		for _, r := range rows {
-			fmt.Printf("  %#06x  %6d  %s\n", r.offset, r.offset, r.name)
+			where := "inst"
+			if r.attrs&fieldAttrStatic != 0 {
+				where = "static"
+			}
+			fmt.Printf("  %-6s  %#06x  %6d  %-10s %#06x %s\n", where, r.offset, r.offset, kindName(r.kind), r.attrs, r.name)
 		}
 	case flag.NArg() > 0:
 		os.Exit(lookUp(mem, regions, flag.Args()))
@@ -197,10 +310,8 @@ func indexFrom(haystack, needle []byte, from int) int {
 	if from >= len(haystack) {
 		return -1
 	}
-	for i := from; i+len(needle) <= len(haystack); i++ {
-		if string(haystack[i:i+len(needle)]) == string(needle) {
-			return i
-		}
+	if at := bytes.Index(haystack[from:], needle); at >= 0 {
+		return from + at
 	}
 	return -1
 }
@@ -263,7 +374,11 @@ func dumpClass(mem *proc.Mem, regions []proc.Region, class uint32) []field {
 			name := cstr(mem, binary.LittleEndian.Uint32(buf[rec+4:]))
 			if name != "" && !seen[name] {
 				seen[name] = true
-				rows = append(rows, field{class: class, name: name, offset: offset})
+				f := field{class: class, name: name, offset: offset}
+				if t := mem.Read(binary.LittleEndian.Uint32(buf[rec:]), 8); len(t) == 8 {
+					f.attrs, f.kind = binary.LittleEndian.Uint16(t[4:]), t[6]
+				}
+				rows = append(rows, f)
 			}
 		}
 	}
@@ -316,14 +431,10 @@ func resolveClasses(records []field, want map[string]map[string]uint32) map[stri
 }
 
 // runVerify checks every constant this project believes against the runtime.
-func runVerify(mem *proc.Mem, regions []proc.Region) int {
-	groups := map[string]map[string]uint32{}
-	for class, fields := range expected {
-		groups[class] = map[string]uint32{}
-		for name, off := range fields {
-			groups[class][name] = off
-		}
-	}
+func runVerify(mem *proc.Mem, regions []proc.Region, e layout.Entry) int {
+	fmt.Printf("checking the %q entry (%s)\n", e.Name, e.Provenance)
+	notWritten := notWrittenFor[e.Name]
+	groups := expectedFor(e)
 	for class, fields := range notWritten {
 		if groups[class] == nil {
 			groups[class] = map[string]uint32{}

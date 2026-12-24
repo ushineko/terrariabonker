@@ -1,0 +1,153 @@
+# Spec 055: Terraria 1.4.6.2 under wine-mono
+
+## Status: INCOMPLETE
+
+Phase A (reads) is complete and released in v0.46.0. Phases B and C are open.
+
+> **Note**: This work has no associated issue tracker ticket (personal utility).
+
+Terraria updated to **1.4.6.2** (Steam build 27049944). Every number this program holds
+was derived on 1.4.5.8, and the program already refuses the new build as incompatible.
+This spec is a new wine-mono entry for 1.4.6.2. It lands in stages, reads first, so that
+nothing writes to a live save on a number that has not been checked against the game.
+
+The Windows (.NET Framework) entry is a follow-up spec: its numbers have to be measured
+on Windows with `cmd/clrfields`. Until then, 1.4.6.2 on Windows is incompatible: every
+write is refused unless the maintainer forces it, as for any build the numbers were not
+derived on.
+
+## Context
+
+### What moved (measured 2026-12-24, wine-mono 11.3.0, `cmd/monofields` against the live game)
+
+| Class | Change |
+| --- | --- |
+| Entity, Projectile, Recipe | unchanged |
+| Player | every field +0x10 (statLife 0x738 → 0x748). Offsets from statLife hold; offsets from the object start do not: position and direction from statLife, `locate.StatLifeFromObj`, every Player displacement in JIT code. `selectedItem` is gone: a 20-byte `selectedItemState` struct sits at 0xB0. |
+| Item | every field −8 from somewhere past 0x1C (type 0x6C → 0x64, accessory 0x7D → 0x75, prefix 0x15C → 0x154). References end at 0x1C as before. |
+| NPC | type, damage, defense, color, boss and netID unchanged; lifeMax 0x170 → 0x17C, active 0x1CB → 0x7C, townNPC 0x214 → 0x1F4. References now run 0x44–0x7B (were 0x44–0x6F). Same 168 instance fields as 1.4.5.8. |
+| Main statics | maxTilesX 0x5A8, worldName 0x680, tile 0x9C0, npc 0x9D4, projectile 0x9E0, recipe 0xA8C, player 0xAA0, npcFrameCount 0xC54 |
+
+`cmd/monofields --dump` now prints each field's static/instance flag and MonoType kind,
+which is what says which fields are references.
+
+### What the cheats look like on 1.4.6.2 (`build-check`, read-only)
+
+Five anchors match nothing: `reset_block` (mining, reach), `reset_minions`
+(max_minions), `inventory_scan` (inventory_accs), `borders_movement` (auto_use). The ten
+that match cannot be trusted as they are: patterns, overwrites and stub bodies embed field
+displacements that moved (`equip_benefits` tests `item.accessory` at +0x7D, now +0x75;
+`player_teleport` stores to Player+0xBF4 and +0x468; `inventory_accs` overwrites a read
+of `item.type` at +0x6C; auto-use writes Player+0x3FC and uses control fields at
+0x672/0x67F; teleport computes the Player object as `life − 0x738`).
+
+### Where numbers live that are not in the entry today
+
+- Main's static offsets are package constants read by tiles, npcscan, projectile,
+  recipes, world and locate.
+- `locate.StatLifeFromObj` (0x738), used by the local-player read and the teleport stub.
+- The write gate compares the build with one global `version.KnownVersion`, not with the
+  selected entry's builds. Moving it to 1.4.6.2 would let the .NET Framework entry, whose
+  numbers are 1.4.5.8's, write on 1.4.6.2.
+- The injections are one global set (`patch.Injections`), not per entry.
+
+## Requirements
+
+### Phase A: the entry, reads only
+
+1. A wine-mono entry for 1.4.6.2+27049944, with every number from the table above, and
+   the 1.4.5.8 entry kept unchanged for 1.4.5.8.
+2. Main's static offsets and the Player object's statLife offset become entry data; every
+   reader takes them from the entry it is given.
+3. The build gate judges the running build against the selected entry's builds. A build
+   the selected entry does not list is incompatible for it.
+4. The new entry reads: player, inventory, local player, tiles, projectiles, content,
+   recipes. It writes nothing, and has no cheats.
+
+### Phase B: writes, one feature at a time
+
+5. Each write feature enabled only after a live check with the maintainer: player stats,
+   item fields, buffs, fishing gear, selling, item templates (copy bounds 0x1C–0x138),
+   projectile edit, NPC spawn (copy spans checked against the object stride in Main.npc).
+
+### Phase C: cheats, one at a time
+
+6. A 1.4.6.2 anchor and cheat set, and an injection set of its own. Each cheat is added
+   only after its match is disassembled, its overwrite and stub re-derived, and the
+   maintainer has confirmed it in play.
+
+## Acceptance Criteria
+
+Phase A
+- [x] `layout` has a 1.4.6.2 wine-mono entry whose numbers are pinned as literals in a
+      test, with their provenance (`monofields`, 2026-12-24):
+      `TestThe1462EntryIsWhatTheRuntimeReported`, `TestThe1462EntryStartsReadOnly`.
+- [x] No reader outside `internal/layout` uses a Main static constant or `StatLifeFromObj`;
+      each takes it from the entry (tiles, projectile, npcscan, recipes, world, locate,
+      teleport). The 1.4.5.8 entry's values are unchanged (`TestEveryOffsetIsWhatItWas`,
+      `TestTheMonoPlayerFieldsAreTheConstants`; the frozen digest moved only by the new
+      entry and the two new fields).
+- [x] The build gate is per entry: 1.4.6.2 under wine-mono is compatible (and read-only);
+      1.4.6.2 under .NET Framework is incompatible, refused unless forced; 1.4.5.8 under
+      either is still compatible (`TestTheBuildIsJudgedAgainstItsRuntimesNumbers`,
+      `TestAgainstTheSelectedEntrysBuilds`, `TestSelect`).
+- [x] Against the live game, read-only: `status` names the player through the local-player
+      read, `inventory` lists the slots, `compendium` reads item and NPC templates,
+      `extract-recipes` (run in a scratch directory) walks the book, and the tile reader
+      reports the world size.
+- [x] `build-check` on 1.4.6.2 reports no cheat as available.
+- [x] `make test` and `make lint` pass; `monofields --verify` agrees with the new entry.
+
+Phase B and C are tracked as their own checklists when they start.
+
+## Phase A results (2026-12-24, 1.4.6.2+27049944, wine-mono 11.3.0)
+
+| Check | Result |
+| --- | --- |
+| `version` | 1.4.6.2 / 27049944, exact |
+| `status` | "tbonker2", HP 100/100, mana 20/20, world "Fertile Hernia of Demonite" 8400×2400 |
+| `inventory` | 59 slots; copper shortsword, pickaxe, axe in 0–2, slot 49 as the game shows |
+| `compendium --refresh` | 6195 items, 759 NPCs; spot checks (Copper Pickaxe pick 35, King Slime 2000 HP boss, Guide town) match the game |
+| `extract-recipes` | 3603 recipes, 35 stations; identical to the 1.4.5.8 book in `data/recipes.json` |
+| `vein` | the player's tile (4197, 2248), and a probe reading position through the entry put the player at (4198, 2248) |
+| `build-check` | read-only; every cheat "has no code site under wine-mono 1.4.6.2 yet" |
+| `monofields --verify` | all offsets agree with the "wine-mono 1.4.6.2" entry; the 1.4.5.8 entry reports 63 mismatches on this build |
+
+`monofields --verify` now derives what it checks from a layout entry (`--entry`, default
+the newest wine-mono one) instead of a hand copy, which was 1.4.5.8's when 1.4.6.2 came.
+
+Mutation checks: putting the tiles, world-size, recipe or world-name read back on the 1.4.5.8
+constant fails a test. The projectile and NPC array reads do not fail one: both fall back to
+scanning Main's static block when the pinned slot misses, so the offset only spares the scan.
+The teleport stub's object offset (0x738 in 1.4.5.8) is covered when teleport becomes a
+1.4.6.2 write in phase C.
+
+## Risks & Assumptions
+
+- **Rollback**: revert. The 1.4.5.8 entry is untouched, and the new one starts read-only.
+- **A read with a wrong number is safe; a write is not.** Hence reads first, and each write
+  feature after its own live check.
+- **Field offsets from the runtime are authoritative; machine code is not derived from
+  them.** An anchor that still matches may be matching different code, so none is carried
+  over unchecked.
+- **The NPC object size was measured from the stride.** The last named field ends at 0x238,
+  but consecutive objects in Main.npc are 0x298 apart (186 of 200 gaps) and 0x238–0x297 was
+  zero in all 201 slots, 9 active. The entry says 0x298. Spawning stays off until phase B
+  checks a copy in play.
+- **Shared code**: the gate change touches every write path; the tests cover both runtimes.
+
+## E2E Test Plan
+
+Environment: the maintainer's machine, Terraria 1.4.6.2 under Proton, a world loaded.
+
+| Step | Expected | AC |
+| --- | --- | --- |
+| `terrariabonker version` | 1.4.6.2, compatible | gate |
+| `terrariabonker status` | the character by name, HP and mana | live reads |
+| `terrariabonker inventory` | the slots as the game shows them | live reads |
+| `terrariabonker build-check` | no cheat available | cheats off |
+| The control panel | opens, shows the character, cheats unavailable | live reads (pending: the maintainer's eye) |
+
+### Prod visibility
+
+Not applicable: a local tool with no server side.

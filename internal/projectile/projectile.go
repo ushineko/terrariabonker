@@ -97,6 +97,9 @@ type View struct {
 	arr                   uint32
 	sh                    layout.ProjectileShape
 	arrLenOff, arrDataOff uint32
+	// mainOff is Main.projectile in Main's static block, under an entry that
+	// reads it there (mono).
+	mainOff uint32
 }
 
 // resolvers find and validate the projectile array, by the name an entry's
@@ -124,6 +127,7 @@ func Locate(mem Mem, e layout.Entry, base uint32) (*View, bool) {
 		mem: mem, sh: e.Projectiles,
 		arrLenOff:  uint32(e.Shapes.ArrLenOff),  //nolint:gosec // a small offset
 		arrDataOff: uint32(e.Shapes.ArrDataOff), //nolint:gosec // a small offset
+		mainOff:    uint32(e.Main.Projectile),   //nolint:gosec // a static offset
 	}
 	arr, ok := resolve(mem, base, v)
 	if !ok {
@@ -156,7 +160,7 @@ the offset in the first place, so a game update that moves the field costs a
 slower lookup rather than a broken cheat.
 */
 func monoArray(mem Mem, mainBase uint32, v *View) (uint32, bool) {
-	if direct, ok := mem.ReadU32(mainBase + layout.MainProjectileOff); ok && v.isArray(direct) {
+	if direct, ok := mem.ReadU32(mainBase + v.mainOff); ok && v.isArray(direct) {
 		return direct, true
 	}
 	blk := mem.Read(mainBase, 0x4000)

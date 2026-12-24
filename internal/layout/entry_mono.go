@@ -36,7 +36,11 @@ var monoEntry = Entry{
 		LifeMaxFromLife: StatLifeMaxOff, LifeMax2FromLife: StatLifeMax2Off,
 		ManaFromLife: StatManaOff, ManaMaxFromLife: StatManaMaxOff, ManaMax2FromLife: StatManaMax2Off,
 		PositionFromLife: 0x0C - 0x738,
-		BuffTypeFromLife: BuffTypePtrOff, BuffTimeFromLife: BuffTimePtrOff},
+		BuffTypeFromLife: BuffTypePtrOff, BuffTimeFromLife: BuffTimePtrOff,
+		LifeInObject: LifeInObjectOff},
+	Main: MainBlock{MaxTiles: MainMaxTilesOff, WorldName: MainWorldNameOff, Tile: MainTileOff,
+		NPC: MainNPCOff, Projectile: MainProjectileOff, Recipe: MainRecipeOff,
+		Player: MainPlayerOff, NPCFrameCount: MainNPCFrameCountOff},
 	Item: ItemFields{
 		Type: ItemType, Stack: ItemStack, UseTime: ItemUseTime, UseAnim: ItemUseAnim,
 		Pick: ItemPick, TileBoost: ItemTileBoost, Damage: ItemDamage, Rare: ItemRare,

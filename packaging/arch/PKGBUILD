@@ -10,7 +10,7 @@
 # installer fynstall builds (fynstall.yaml) and install.sh write only under the
 # user's home, so neither shares a path with it (spec 053).
 pkgname=terrariabonker
-pkgver=0.45.3
+pkgver=0.46.0
 pkgrel=1
 pkgdesc="Live-memory trainer and item editor for Terraria under Proton"
 # The cheats are x86-64 machine code for the game's own build.
