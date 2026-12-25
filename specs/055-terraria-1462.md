@@ -149,7 +149,20 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       and raised by one (wrapping), and a second spawn into reused slot 12 read
       generation 4, net 1, life 25/25, whoAmI 12.
 
-Phase C is tracked as its own checklist when it starts.
+Phase C (cheats; scan of 1.4.5.8's anchors on 2026-12-24: `reset_block`, `reset_minions`,
+`borders_movement`, `equip_benefits`, `inventory_scan`, `player_teleport` match nothing;
+the rest match once, `trigger_ping` twice, `trydrop` four times)
+- [x] mining (`reset_block` +12), checked 2026-12-24: Player's fields moved +0x10, so
+      ResetEffects' anchor carries wereWolf 0x876, rulerGrid 0x880, rulerLine 0x881 and the
+      pickSpeed store is `fstp [edi+0x8E8]`; one match, disassembled. On: the store became
+      `fstp st(0)` and nops, pickSpeed held 0.2, and the maintainer mined much faster.
+      Off: the original bytes back, and pickSpeed read 1.0.
+- [ ] reach (`reset_block` +0, `mov [edi+0xA08], 0`)
+- [ ] max_minions (`reset_minions`: maxMinions 0x408, maxTurrets 0xA70; one match)
+- [ ] fast_place (`place`: byte-identical to 1.4.5.8, one match)
+- [ ] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match)
+- [ ] tool_reach, smart_cursor, ore_extract, spawn_rate, loot, vanity_accs,
+      inventory_accs, pickup, auto_use, teleport (injections: no 1.4.6.2 set yet)
 
 Found during phase B, fixed:
 - **Templates came from the first item of a type in the heap** (all mono builds). The game

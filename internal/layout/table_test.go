@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "e810c3e7e3f2e7bc14dbd76473a62d486491f2717ae9e226a3cc873a7d5ffd00",
+	require.Equal(t, "41ff9d9296be964601eb7d4ae4a32bbed6f5b5c8cf2d5588efd9fd68dc52f3ae",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -271,9 +271,8 @@ func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	require.False(t, e.Writes)
 	// Only the writes checked in play so far (spec 055, phase B).
 	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
-		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn}, e.WriteFeatures)
-	require.Empty(t, e.Anchors)
-	require.Empty(t, e.Cheats)
+		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
+		CheatFeature("mining")}, e.WriteFeatures)
 	require.Empty(t, e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
 		ReadProjectiles, ReadContent, ReadRecipes} {
@@ -643,4 +642,28 @@ func TestTheCLRSpawnFieldsAreTheTable(t *testing.T) {
 	require.Equal(t, SpawnFields{WhoAmI: 0x08, Position: 0x0C, Velocity: 0x14, OldPosition: 0x1C,
 		PlayerDirectionFromLife: 0x2C - 0x738,
 		CopySpans:               [][2]int{{0x2C, 0x44}, {0x70, 0x298}}}, monoEntry.Spawn)
+}
+
+/*
+The 1.4.6.2 cheats are the ones confirmed in play (spec 055, phase C), and each
+ResetEffects site stores to the field its value is written to: the displacement
+in its original bytes, less statLife, is the entry's PlayerValues for it.
+*/
+func TestThe1462CheatsAreTheConfirmedOnes(t *testing.T) {
+	e := mono1462Entry
+	names := []string{}
+	for name := range e.Cheats {
+		names = append(names, name)
+	}
+	require.ElementsMatch(t, []string{"mining"}, names)
+	fieldOf := map[string]string{"mining": "pickSpeed", "reach": "blockRange"}
+	for cheat, field := range fieldOf {
+		site, ok := e.Cheats[cheat]
+		if !ok {
+			continue
+		}
+		disp := int(int32(binary.LittleEndian.Uint32(site.Orig[2:6]))) //nolint:gosec // a 4-byte displacement
+		require.Equal(t, disp-e.Player.LifeInObject, e.PlayerValues[field], "%s stores to +%#x", cheat, disp)
+	}
+	require.Equal(t, []string{Build1462s27049944}, e.Anchors["reset_block"].Verified)
 }
