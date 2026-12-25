@@ -99,7 +99,7 @@ var mono1462Entry = Entry{
 	// fields, edited in place; buffs; item templates, from the sample table;
 	// fishing gear; selling; projectile edits; NPC spawns.
 	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
-		CheatFeature("mining")},
+		CheatFeature("mining"), CheatFeature("reach")},
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
@@ -133,7 +133,8 @@ var mono1462Anchors = map[string]AnchorDef{
 	// cheats overwrite them; then wereWolf 0x876, rulerGrid 0x880, rulerLine 0x881.
 	"reset_block": {Pattern: "?? ?? ?? ?? ?? ?? ?? ?? ?? ?? D9 E8 ?? ?? ?? ?? ?? ?? " +
 		"C6 87 76 08 00 00 00 C6 87 80 08 00 00 00 C6 87 81 08 00 00 01",
-		// 2026-12-24: mining confirmed in play, and off again with the reset back.
+		// 2026-12-24: mining and reach confirmed in play, and off again with
+		// the resets back.
 		Verified: []string{Build1462s27049944}},
 }
 
@@ -144,4 +145,8 @@ var mono1462Cheats = map[string]CheatSite{
 	"mining": {Anchor: "reset_block", PatchOff: 12,
 		Orig:    []byte{0xD9, 0x9F, 0xE8, 0x08, 0x00, 0x00},
 		Patched: []byte{0xDD, 0xD8, 0x90, 0x90, 0x90, 0x90}},
+	// mov dword [edi+A08], 0, nopped out.
+	"reach": {Anchor: "reset_block", PatchOff: 0,
+		Orig:    []byte{0xC7, 0x87, 0x08, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+		Patched: []byte{0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
 }

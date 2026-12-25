@@ -157,7 +157,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       pickSpeed store is `fstp [edi+0x8E8]`; one match, disassembled. On: the store became
       `fstp st(0)` and nops, pickSpeed held 0.2, and the maintainer mined much faster.
       Off: the original bytes back, and pickSpeed read 1.0.
-- [ ] reach (`reset_block` +0, `mov [edi+0xA08], 0`)
+- [x] reach (`reset_block` +0, `mov [edi+0xA08], 0`), checked 2026-12-24: on, the store
+      became ten nops and blockRange held 20; the maintainer placed blocks far away. Off:
+      the original bytes back, and blockRange read 0.
 - [ ] max_minions (`reset_minions`: maxMinions 0x408, maxTurrets 0xA70; one match)
 - [ ] fast_place (`place`: byte-identical to 1.4.5.8, one match)
 - [ ] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match)
