@@ -201,7 +201,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       2026-12-24: Hermes Boots in a vanity slot gave normal speed with the cheat off; on,
       the stub was hooked, both bounds read 0x14, and the maintainer sprinted. Off, the
       displaced bytes and both bounds (0x0A) back.
-- [ ] inventory_accs
+- [x] inventory_accs (`inventory_scan` +22 re-cut; stub with accessory 0x75, type 0x64),
+      checked 2026-12-24: Hermes Boots carried in the inventory (slot 26) gave the
+      maintainer a sprint, the game running on. Off, `8B 00 8B 40 64` back.
 - [ ] ore_extract
 - [ ] auto_use
 - [ ] teleport

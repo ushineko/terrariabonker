@@ -69,6 +69,9 @@ var mono1462Confirmed = map[string]string{
 		"sprint on; off, the stub site and the bound back",
 	"equip_benefits": "2026-12-24: re-cut (accessory 0x75); its bound 10 to 20 with " +
 		"vanity_accs, and back",
+	"inventory_scan": "2026-12-24: re-cut (inventory 0xE4; the stub bakes accessory 0x75 " +
+		"and type 0x64); Hermes Boots in the bag gave a sprint, the game running; off, " +
+		"the load back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.
