@@ -141,7 +141,13 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       screenshot: the Copper Shortsword fires projectile 938 (read from its sample); held at
       `938:scale=4` for 4 s while stabbing (auto-reuse on for the check and off after), 125
       field writes over 298 sweeps, and the stab drawn at several times its size.
-- [ ] NPC spawn (object 0x298, copy spans)
+- [x] NPC spawn (object 0x298, copy spans), checked 2026-12-24: a Blue Slime spawned 8
+      tiles behind the player from the game's template (type 1, AI 1, life 25/25, 24×18),
+      the maintainer saw it, and a town NPC killed it shortly after. 1.4.6.2 adds a
+      one-byte `generation` on NPC (0x0CB) that the game raises each time a slot is
+      filled; the spawn copied the template's 0 over it. It is now left out of the copy
+      and raised by one (wrapping), and a second spawn into reused slot 12 read
+      generation 4, net 1, life 25/25, whoAmI 12.
 
 Phase C is tracked as its own checklist when it starts.
 

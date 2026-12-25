@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "8bad306d0d0df4a3659f179e74cfd1290cdc180d7ea8ea32e1fffe0b7b952af8",
+	require.Equal(t, "e810c3e7e3f2e7bc14dbd76473a62d486491f2717ae9e226a3cc873a7d5ffd00",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -245,6 +245,11 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 		Boss: npc["boss"], Town: npc["townNPC"], Active: npc["active"], Color: npc["color"],
 		Size: 0x298, Resolver: "mono"}, e.NPC)
 	require.Equal(t, entity["direction"]-life, e.Spawn.PlayerDirectionFromLife)
+	// NPC's <generation>k__BackingField (u1), between setFrameSize and netUpdate.
+	require.Equal(t, 0x0CB, e.Spawn.Generation)
+	require.Equal(t, [][2]int{{0x02C, 0x044}, {0x07C, e.Spawn.Generation},
+		{e.Spawn.Generation + 1, e.NPC.Size}}, e.Spawn.CopySpans)
+	require.Zero(t, monoEntry.Spawn.Generation, "1.4.5.8 has no generation byte")
 
 	// ContentSamples' statics (ItemsByType third) and corlib's Dictionary, from
 	// cmd/monofields --dump, with the row layout read off the live table.
@@ -266,7 +271,7 @@ func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	require.False(t, e.Writes)
 	// Only the writes checked in play so far (spec 055, phase B).
 	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
-		WriteFishingGear, WriteSelling, WriteProjectiles}, e.WriteFeatures)
+		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn}, e.WriteFeatures)
 	require.Empty(t, e.Anchors)
 	require.Empty(t, e.Cheats)
 	require.Empty(t, e.Injections)

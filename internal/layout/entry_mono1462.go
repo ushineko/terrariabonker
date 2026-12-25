@@ -74,9 +74,12 @@ var mono1462Entry = Entry{
 		// Entity.direction. The 1.4.5.8 entry reads 0x2C, which is oldDirection.
 		PlayerDirectionFromLife: 0x030 - 0x748,
 		// oldDirection to the end of Entity, then everything past the
-		// references (0x044..0x07B) to the end of the object. Unused until
-		// npc-spawn is a write this entry makes (spec 055, phase B).
-		CopySpans: [][2]int{{0x02C, 0x044}, {0x07C, 0x298}}},
+		// references (0x044..0x07B) to the end of the object, less the
+		// generation byte: the slot's own count, which the game raises each time
+		// the slot is filled (slot 6 read 10, slot 11 went 0 to 1 on reuse) and
+		// every template holds at 0.
+		CopySpans:  [][2]int{{0x02C, 0x044}, {0x07C, 0x0CB}, {0x0CC, 0x298}},
+		Generation: 0x0CB},
 	Selling: SellFields{ItemValue: 0x11C, BankFromLife: 0x0F0 - 0x748, ChestItem: 0x008},
 	Recipes: RecipeFields{CreateItem: 0x008, RequiredItem: 0x00C, RequiredTile: 0x01C,
 		PlaceStyle: 0x0A0, TextValue: 0x00C, Resolver: "mono"},
@@ -94,8 +97,8 @@ var mono1462Entry = Entry{
 	// Each write is enabled after a live check (spec 055, phase B): life and
 	// mana, current and caps, the statLife-relative fields above; an item's own
 	// fields, edited in place; buffs; item templates, from the sample table;
-	// fishing gear; selling; projectile edits.
-	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles},
+	// fishing gear; selling; projectile edits; NPC spawns.
+	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn},
 	Enabled:       true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.

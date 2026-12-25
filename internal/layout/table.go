@@ -201,6 +201,10 @@ type SpawnFields struct {
 	// statLife.
 	PlayerDirectionFromLife int
 	CopySpans               [][2]int
+	// Generation is the one-byte count of how often a slot has been filled, which
+	// the game raises on each reuse; zero when the build has none (1.4.5.8 and
+	// older). A spawn raises it the same way and never copies the template's.
+	Generation int
 }
 
 /*

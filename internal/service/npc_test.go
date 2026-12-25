@@ -202,3 +202,34 @@ func TestASpawnSetsActiveLast(t *testing.T) {
 		"something was written to the slot after it went live")
 	require.Greater(t, len(rec.writes), 1, "the spawn only wrote one thing")
 }
+
+/*
+A slot's generation is its own and goes up by one, as the game counts it.
+
+1.4.6.2 keeps a byte on every NPC that rises each time its slot is filled, and
+every template holds it at 0. Copied across, it would wind a reused slot's count
+back. The fixture is 1.4.5.8's, given the byte at an offset inside its copy, with
+the template holding a value that must not arrive.
+*/
+func TestASpawnRaisesTheSlotsGeneration(t *testing.T) {
+	const generation = 0xCB
+	mem, svc := spawnFixture(t)
+	service.WatchEntry(t, func(e *layout.Entry) {
+		e.Spawn.Generation = generation
+		e.Spawn.CopySpans = [][2]int{{0x2C, 0x44}, {0x70, generation}, {generation + 1, 0x298}}
+	})
+	mem.PokeBytes(spawnedObject(3)+generation, []byte{7})
+	mem.PokeBytes(uint32(npcTemplateAt)+generation, []byte{0x55}) //nolint:gosec // a planted address
+
+	got, err := svc.SpawnNPC(1, 25)
+	require.NoError(t, err)
+	require.Equal(t, 3, got.Slot)
+	require.Equal(t, []byte{8}, mem.Read(spawnedObject(3)+generation, 1),
+		"the slot's generation was not its own plus one")
+
+	mem.PokeBytes(spawnedObject(4)+generation, []byte{0xFF})
+	got, err = svc.SpawnNPC(1, 25)
+	require.NoError(t, err)
+	require.Equal(t, 4, got.Slot)
+	require.Equal(t, []byte{0}, mem.Read(spawnedObject(4)+generation, 1), "a byte wraps")
+}
