@@ -117,7 +117,12 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       `fishing-buffs --power --watch` held buff 121 in slot 0 for 30 rounds while the game
       counted its time down, and the Fishing icon showed. `potions` makes the same write
       with the buff type taken from the potion's own `buffType` field.
-- [ ] Fishing gear
+- [x] Fishing gear (`fishing`: rod power, the kit, bait top-up, restore), checked 2026-12-24
+      by screenshot: `--power 50` raised the Reinforced (15) and Fiberglass (30) rods to 50
+      ("50% fishing power") and the kit gave 30 Master Bait ("50% bait power") from its
+      sample; `--restore` put the rods back to 15 and 30 (tooltip "30%"); a bait stack cut
+      to 5 was topped back to 30 by `--watch`. Giving through the kit now needs the template
+      write (12e8c81).
 - [ ] Selling
 - [x] Item templates (`give`, a type change, a modifier; copy bounds 0x1C–0x138), checked
       2026-12-24 by screenshot, after the sample-table fix below: a given Wood Fishing Pole
