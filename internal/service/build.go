@@ -127,9 +127,12 @@ The runtime is kept once read: it cannot change while the process lives, and
 reading it lists the process's modules.
 */
 func (s *Service) Support() (layout.Entry, layout.Support, string) {
-	entry, support := layout.Select(s.BuildKey(), s.detectedRuntime())
+	entry, support := selectEntry(s.BuildKey(), s.detectedRuntime())
 	return entry, support, s.runtime
 }
+
+// selectEntry is layout.Select, replaceable by the package's own tests.
+var selectEntry = layout.Select
 
 // detectedRuntime is the runtime running the game, detected once.
 func (s *Service) detectedRuntime() string {

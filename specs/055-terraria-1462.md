@@ -119,7 +119,14 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       with the buff type taken from the potion's own `buffType` field.
 - [ ] Fishing gear
 - [ ] Selling
-- [ ] Item templates (copy bounds 0x1C–0x138)
+- [x] Item templates (`give`, a type change, a modifier; copy bounds 0x1C–0x138), checked
+      2026-12-24 by screenshot, after the sample-table fix below: a given Wood Fishing Pole
+      matches its sample word for word from 0x1C to 0x160 and shows "5% fishing power";
+      Wood → Reinforced (15%) and Wood → Fiberglass (30%, green name) by type change;
+      Legendary on the Copper Shortsword (6 damage, 9% crit, +20% damage, +8% speed), then
+      hovered until 280 edited copies sat in the heap, the lowest of them edited, and the
+      modifier cleared back to 5 damage, 4% crit, weak knockback. A modifier does not
+      change rarity or value, here or on any build: noted, not changed.
 - [ ] Projectile edit
 - [ ] NPC spawn (object 0x298, copy spans)
 

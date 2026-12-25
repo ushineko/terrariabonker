@@ -576,7 +576,12 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "can only read")
 		require.NoError(t, svc.RequireWritable(layout.WritePlayerStats, false))
-		require.Error(t, svc.RequireWritable(layout.WriteItemTemplates, true), "a forced write")
+		for _, f := range []layout.Feature{layout.WritePlayerStats, layout.WriteItemFields,
+			layout.WriteItemTemplates, layout.WriteBuffs, layout.WriteFishingGear, layout.WriteSelling,
+			layout.WriteProjectiles, layout.WriteNPCSpawn} {
+			err := svc.RequireWritable(f, true)
+			require.Equal(t, entry.CanWrite(f), err == nil, "a forced %s write", f)
+		}
 	})
 	t.Run(".NET Framework: incompatible", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)
@@ -609,8 +614,9 @@ copied into a slot at numbers nobody checked (spec 055).
 */
 func TestGivingAnItemNeedsTheTemplateWrite(t *testing.T) {
 	_, mem, svc := gateFixture(t)
-	plantVersionInto(mem, "1.4.6.2")
-	service.WatchRuntime(t, "wine-mono-11.3.0")
+	service.WatchEntry(t, func(e *layout.Entry) {
+		e.Writes, e.WriteFeatures = false, []layout.Feature{layout.WriteFishingGear}
+	})
 	require.False(t, svc.CanWrite(layout.WriteItemTemplates), "the fixture's entry writes templates")
 	before := mem.Hex()
 
