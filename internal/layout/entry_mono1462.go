@@ -83,6 +83,10 @@ var mono1462Entry = Entry{
 	Main: MainBlock{MaxTiles: 0x5A8, WorldName: 0x680, Tile: 0x9C0,
 		NPC: 0x9D4, Projectile: 0x9E0, Recipe: 0xA8C,
 		Player: 0xAA0, NPCFrameCount: 0xC54},
+	// ContentSamples' statics: NpcsByNetId, ProjectilesByType, ItemsByType, ...;
+	// Dictionary<TKey,TValue> as wine-mono's corlib lays it out (_buckets 0x08,
+	// _entries 0x0C, _count 0x20); a row is {hashCode, next, key, value}.
+	Samples: monoSamples,
 	Reads: []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles, ReadProjectiles, ReadContent,
 		ReadRecipes},
 	LocalPlayer: ByAnchor,

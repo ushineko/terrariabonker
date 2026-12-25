@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "8c0352b4fec4ee3d6a53ea3af606f86ef22fbfa2cc7c842d5f73b2862bce26cb",
+	require.Equal(t, "cb245a1d5a84d1fb9ac1f11461b8268b7487a90904f3278258466bef55d45316",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -245,6 +245,12 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 		Boss: npc["boss"], Town: npc["townNPC"], Active: npc["active"], Color: npc["color"],
 		Size: 0x298, Resolver: "mono"}, e.NPC)
 	require.Equal(t, entity["direction"]-life, e.Spawn.PlayerDirectionFromLife)
+
+	// ContentSamples' statics (ItemsByType third) and corlib's Dictionary, from
+	// cmd/monofields --dump, with the row layout read off the live table.
+	require.Equal(t, SampleTable{ItemsSlot: 0x08, Entries: 0x0C, Count: 0x20,
+		Row: 16, RowHash: 0, RowNext: 4, RowKey: 8, RowValue: 12}, e.Samples)
+	require.False(t, clrEntry.Samples.Dictionary(), "the CLR's templates are not measured as a dictionary")
 
 	require.Equal(t, MainBlock{MaxTiles: main["maxTilesX"], WorldName: main["worldName"],
 		Tile: main["tile"], NPC: main["npc"], Projectile: main["projectile"], Recipe: main["recipe"],

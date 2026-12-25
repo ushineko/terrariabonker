@@ -279,6 +279,32 @@ type MainBlock struct {
 	NPCFrameCount                 int
 }
 
+/*
+SampleTable is where an entry finds the game's pristine items: the
+Dictionary<int, Item> Terraria.ID.ContentSamples.ItemsByType, one item per type,
+built when the game starts (spec 055).
+
+An item template is copied from it whenever a slot gets a new item (give, a type
+change, the fishing kit) and a modifier's base stats are read from it. Zero
+under an entry that finds templates by scanning the heap instead (the CLR).
+
+Offsets: ItemsSlot is the field's place in ContentSamples' static block, whose
+first field is NpcsByNetId (also a dictionary), so the slot ItemsSlot back from
+it is the block's start. Entries and Count are the dictionary's _entries array
+and _count. A row of _entries is Row bytes: the key at RowKey, the value at
+RowValue, the hash code at RowHash and the chain link at RowNext. The array has
+the runtime's szarray header (Shapes).
+*/
+type SampleTable struct {
+	ItemsSlot             int
+	Entries, Count        int
+	Row, RowHash, RowNext int
+	RowKey, RowValue      int
+}
+
+// Dictionary reports whether the entry reads templates from the sample table.
+func (t SampleTable) Dictionary() bool { return t.Row != 0 }
+
 // LocalPlayerBy is how an entry tells which player copy is the live one.
 type LocalPlayerBy string
 
@@ -413,6 +439,9 @@ type Entry struct {
 	Statics     MainStatics
 	// Main is Main's static block under an entry that reads it by offsets (mono).
 	Main MainBlock
+	// Samples is where the game's pristine items are, when it is a dictionary
+	// this entry can walk.
+	Samples SampleTable
 	// PlayerValues are player fields a cheat sets alongside its patch, by the
 	// game's field name, as offsets from statLife.
 	PlayerValues map[string]int

@@ -616,6 +616,7 @@ notes.
 
 ### Unreleased
 
+- Giving an item, changing an item's type and removing a modifier take the item from the game's own list of pristine items. Before, they could copy one of the game's leftover copies of an item you had edited and hovered over, so removing a modifier could leave its bonuses behind.
 - Changing only an item's swing animation, in `set-item --use-anim` or the item editor, now takes effect. Before, it reported success and changed nothing unless the use time was changed too.
 
 ### v0.46.0 (2026-12-24)

@@ -87,9 +87,15 @@ type Service struct {
 	mainBase uint32
 	haveBase bool
 
-	// Where each item type's pristine template is, found once: the search is a
-	// full region scan and it is the same answer all session.
+	// Where each item type's pristine template is, found once, under an entry
+	// that finds templates by scanning the heap (the CLR): the search is a full
+	// region scan.
 	templateAddrs map[int32]uint32
+	// ContentSamples.ItemsByType's static slot, under an entry that reads
+	// templates from the sample table: found once, since statics do not move;
+	// what it points at is read fresh (samples.go).
+	samplesAt   uint32
+	haveSamples bool
 
 	// The projectile array, located once; the editor that holds overrides on
 	// what is in flight; and auto-catch's two pieces of state.
@@ -126,6 +132,7 @@ func (s *Service) Invalidate() {
 	s.blocks, s.anchor, s.found, s.build = nil, 0, false, nil
 	s.mainBase, s.haveBase = 0, false
 	s.templateAddrs = nil
+	s.samplesAt, s.haveSamples = 0, false
 	s.projView, s.projEditor = nil, nil
 	s.bankPlaced = nil
 }

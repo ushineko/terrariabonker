@@ -125,12 +125,24 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
 
 Phase C is tracked as its own checklist when it starts.
 
+Found during phase B, fixed:
+- **Templates came from the first item of a type in the heap** (all mono builds). The game
+  clones an item each time it is hovered for its tooltip, and the collector moves objects,
+  so after an edit and a hover the first copy was an edited one: clearing a Legendary
+  modifier left the sword at 6 damage and use time 12. Templates now come from
+  `ContentSamples.ItemsByType` (a Dictionary<int, Item>, one pristine item per type):
+  its static slot is found once by the table's first rows and the dictionary before it,
+  and the dictionary and item are read through it on every use. Measured on 1.4.6.2
+  (static block at the slot 8 bytes after `NpcsByNetId`, counts 762 / 1137 / 6196);
+  assumed for 1.4.5.8, which can no longer be run here. No sample is a refusal. The CLR
+  entry keeps the heap scan and is noted for the Windows follow-up.
+
 Found during phase B, not yet fixed:
-- **The catalog's armor defense can be wrong.** The compendium takes each type's stats from
-  a run of Item objects with one object per type. On 1.4.6.2 it took one at 0x17f8d… that
-  holds the Ash Wood set at 2/3/2, while the game's own item and every other copy say 1/1/1
-  (the tooltip shows 1). The Wood set reads 1/1/0 in both. No write uses the catalog's
-  numbers. Whether 1.4.5.8 does the same is not known.
+- **An item in the world can differ from the game's own sample.** The Ash Wood set is
+  2/3/2 in `ContentSamples` (and in the catalog, which read the same table), while the
+  crafted breastplate in this "Don't dig up" world has 1 and its tooltip shows 1. Most
+  likely the seed's item variants, applied in the world and not to the samples built at
+  start-up. A given or retyped item gets the sample's numbers.
 
 ## Phase A results (2026-12-24, 1.4.6.2+27049944, wine-mono 11.3.0)
 
