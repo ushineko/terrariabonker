@@ -160,7 +160,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] reach (`reset_block` +0, `mov [edi+0xA08], 0`), checked 2026-12-24: on, the store
       became ten nops and blockRange held 20; the maintainer placed blocks far away. Off:
       the original bytes back, and blockRange read 0.
-- [ ] max_minions (`reset_minions`: maxMinions 0x408, maxTurrets 0xA70; one match)
+- [x] max_minions (`reset_minions`: maxMinions 0x408, maxTurrets 0xA70; one match),
+      checked 2026-12-24: at value 5 the immediate read 5 and the maintainer had five baby
+      slimes from a Slime Staff; off, the immediate read 1 again.
 - [ ] fast_place (`place`: byte-identical to 1.4.5.8, one match)
 - [ ] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match)
 - [ ] tool_reach, smart_cursor, ore_extract, spawn_rate, loot, vanity_accs,

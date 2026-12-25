@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "b4f29eb8499c013fdf019ae6d74a05df8d3d6478269e781b4b5a4e920ecccd0b",
+	require.Equal(t, "2d5ad09ac7c3239fa7bf851937f68f3efbbe516d1d0ac49b8ac743b4f9afc99a",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -272,7 +272,7 @@ func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	// Only the writes checked in play so far (spec 055, phase B).
 	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
 		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
-		CheatFeature("mining"), CheatFeature("reach")}, e.WriteFeatures)
+		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions")}, e.WriteFeatures)
 	require.Empty(t, e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
 		ReadProjectiles, ReadContent, ReadRecipes} {
@@ -655,7 +655,7 @@ func TestThe1462CheatsAreTheConfirmedOnes(t *testing.T) {
 	for name := range e.Cheats {
 		names = append(names, name)
 	}
-	require.ElementsMatch(t, []string{"mining", "reach"}, names)
+	require.ElementsMatch(t, []string{"mining", "reach", "max_minions"}, names)
 	fieldOf := map[string]string{"mining": "pickSpeed", "reach": "blockRange"}
 	for cheat, field := range fieldOf {
 		site, ok := e.Cheats[cheat]
@@ -665,5 +665,7 @@ func TestThe1462CheatsAreTheConfirmedOnes(t *testing.T) {
 		disp := int(int32(binary.LittleEndian.Uint32(site.Orig[2:6]))) //nolint:gosec // a 4-byte displacement
 		require.Equal(t, disp-e.Player.LifeInObject, e.PlayerValues[field], "%s stores to +%#x", cheat, disp)
 	}
-	require.Equal(t, []string{Build1462s27049944}, e.Anchors["reset_block"].Verified)
+	for _, a := range e.Anchors {
+		require.Equal(t, []string{Build1462s27049944}, a.Verified)
+	}
 }
