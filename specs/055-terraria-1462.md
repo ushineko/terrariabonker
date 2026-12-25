@@ -137,7 +137,10 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       hovered until 280 edited copies sat in the heap, the lowest of them edited, and the
       modifier cleared back to 5 damage, 4% crit, weak knockback. A modifier does not
       change rarity or value, here or on any build: noted, not changed.
-- [ ] Projectile edit
+- [x] Projectile edit (`projectile-tick`, `projectile-of`), checked 2026-12-24 by
+      screenshot: the Copper Shortsword fires projectile 938 (read from its sample); held at
+      `938:scale=4` for 4 s while stabbing (auto-reuse on for the check and off after), 125
+      field writes over 298 sweeps, and the stab drawn at several times its size.
 - [ ] NPC spawn (object 0x298, copy spans)
 
 Phase C is tracked as its own checklist when it starts.
