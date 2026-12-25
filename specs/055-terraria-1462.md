@@ -166,7 +166,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] fast_place (`place`: byte-identical to 1.4.5.8, one match), checked 2026-12-24: on,
       the clamp read `mov edi,4` and five nops and the maintainer placed much faster; off,
       the original ten bytes back.
-- [ ] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match)
+- [x] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match), checked 2026-12-24: with
+      the cheat off a second Underworld Pylon (5652, new in 1.4.6) was refused; on, the hook
+      began `xor eax,eax; ret` and it placed; off, `55 8B EC` back.
 - [ ] tool_reach, smart_cursor, ore_extract, spawn_rate, loot, vanity_accs,
       inventory_accs, pickup, auto_use, teleport (injections: no 1.4.6.2 set yet)
 

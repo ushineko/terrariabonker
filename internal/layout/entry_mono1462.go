@@ -100,7 +100,7 @@ var mono1462Entry = Entry{
 	// fishing gear; selling; projectile edits; NPC spawns.
 	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
 		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place")},
+		CheatFeature("fast_place"), CheatFeature("pylons")},
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
@@ -142,6 +142,12 @@ var mono1462Anchors = map[string]AnchorDef{
 	"place": {Pattern: "DE C9 DD 5D F0 F2 0F 10 45 F0 F2 0F 2C C8 8B F9 85 C0 7E 0A " +
 		"?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 89 7C 24 04 8B 45 08 89 04 24",
 		Verified: []string{Build1462s27049944}},
+	// The pylon placement hook, byte for byte 1.4.5.8's. 2026-12-24: a second
+	// Underworld Pylon refused with the cheat off and placed with it on.
+	"pylon_place": {Pattern: "?? ?? ?? 83 EC 18 B8 ?? ?? ?? ?? F7 00 01 00 00 00 74 05 " +
+		"E8 ?? ?? ?? ?? 8B 45 14 0F B6 C0 0F B6 C8 8B 05 ?? ?? ?? ?? " +
+		"89 4C 24 04 89 04 24 39 00 8D 6D 00 E8 ?? ?? ?? ??",
+		Verified: []string{Build1462s27049944}},
 	// maxMinions 0x408, then maxTurrets 0xA70. 2026-12-24: the cap at 5
 	// confirmed in play (five baby slimes), and back to 1.
 	"reset_minions": {Pattern: "C7 87 08 04 00 00 ?? ?? ?? ?? C7 87 70 0A 00 00 01 00 00 00",
@@ -159,6 +165,10 @@ var mono1462Cheats = map[string]CheatSite{
 	"reach": {Anchor: "reset_block", PatchOff: 0,
 		Orig:    []byte{0xC7, 0x87, 0x08, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
 		Patched: []byte{0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
+	// The one-of-a-type check becomes `xor eax,eax; ret`.
+	"pylons": {Anchor: "pylon_place", PatchOff: 0,
+		Orig:    []byte{0x55, 0x8B, 0xEC},
+		Patched: []byte{0x31, 0xC0, 0xC3}},
 	// `mov eax,1; cmp edi,eax; cmovl edi,eax` becomes `mov edi,N` and nops.
 	"fast_place": {Anchor: "place", PatchOff: 20,
 		Orig:    []byte{0xB8, 0x01, 0x00, 0x00, 0x00, 0x3B, 0xF8, 0x0F, 0x4C, 0xF8},

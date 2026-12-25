@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "d4159ea65ea4abbc374a8c4612542ea91d2e9ee123491307207db1a592cdd275",
+	require.Equal(t, "33ee2baa3ff98b3c339d2903328e632cb15c99c775ead4a7209d04f3fd11abbd",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -273,7 +273,7 @@ func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
 		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
 		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place")}, e.WriteFeatures)
+		CheatFeature("fast_place"), CheatFeature("pylons")}, e.WriteFeatures)
 	require.Empty(t, e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
 		ReadProjectiles, ReadContent, ReadRecipes} {
@@ -656,7 +656,7 @@ func TestThe1462CheatsAreTheConfirmedOnes(t *testing.T) {
 	for name := range e.Cheats {
 		names = append(names, name)
 	}
-	require.ElementsMatch(t, []string{"mining", "reach", "max_minions", "fast_place"}, names)
+	require.ElementsMatch(t, []string{"mining", "reach", "max_minions", "fast_place", "pylons"}, names)
 	fieldOf := map[string]string{"mining": "pickSpeed", "reach": "blockRange"}
 	for cheat, field := range fieldOf {
 		site, ok := e.Cheats[cheat]
