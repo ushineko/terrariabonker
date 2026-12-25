@@ -70,6 +70,10 @@ type Injection struct {
 	*/
 	BuildBody func(*Builder, Injection) ([]byte, error)
 
+	// ReleaseItem is the Player.releaseUseItem offset the auto-use stub's
+	// arena word is given; zero means ReleaseItemOff, 1.4.5.8's.
+	ReleaseItem int32
+
 	/*
 		WritesCave says the stub's own code writes somewhere inside its cave.
 

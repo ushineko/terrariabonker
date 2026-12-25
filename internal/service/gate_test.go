@@ -558,12 +558,13 @@ func TestAnItemWriteReachesOnlyTheLiveCharacter(t *testing.T) {
 /*
 1.4.6.2 is judged against the numbers its runtime selects (spec 055).
 
-Under wine-mono it selects the 1.4.6.2 entry: compatible, and read-only, so
-every write is still refused. Under .NET Framework it selects the 1.4.5.8
+Under wine-mono it selects the 1.4.6.2 entry: compatible, and only the writes
+checked in play are allowed; the rest are refused even when forced, since force
+overrides the build, not the entry. Under .NET Framework it selects the 1.4.5.8
 numbers, and the build gate calls that incompatible: refused unless forced.
 */
 func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
-	t.Run("wine-mono: compatible, and read-only", func(t *testing.T) {
+	t.Run("wine-mono: compatible and writable", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)
 		plantVersionInto(mem, "1.4.6.2")
 		service.WatchRuntime(t, "wine-mono-11.3.0")
@@ -571,10 +572,26 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 		require.Equal(t, version.Exact, level)
 		entry, _, _ := svc.Support()
 		require.Equal(t, "wine-mono 1.4.6.2", entry.Name)
+		require.NoError(t, svc.RequireCompatible(false))
+		for _, f := range []layout.Feature{layout.WritePlayerStats, layout.WriteItemFields,
+			layout.WriteItemTemplates, layout.WriteBuffs, layout.WriteFishingGear, layout.WriteSelling,
+			layout.WriteProjectiles, layout.WriteNPCSpawn, layout.CheatFeature("mining"),
+			layout.CheatFeature("teleport")} {
+			require.NoError(t, svc.RequireWritable(f, false), "a %s write", f)
+		}
+	})
+	t.Run("an entry writing some features: those, and read-only for the rest", func(t *testing.T) {
+		_, mem, svc := gateFixture(t)
+		plantVersionInto(mem, "1.4.6.2")
+		service.WatchRuntime(t, "wine-mono-11.3.0")
+		service.WatchEntry(t, func(e *layout.Entry) {
+			e.Writes, e.WriteFeatures = false, []layout.Feature{layout.WritePlayerStats}
+		})
 		err := svc.RequireCompatible(false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "can only read")
-		require.Error(t, svc.RequireWritable(layout.WritePlayerStats, true), "a forced write")
+		require.NoError(t, svc.RequireWritable(layout.WritePlayerStats, false))
+		require.Error(t, svc.RequireWritable(layout.WriteSelling, true), "a forced write it does not make")
 	})
 	t.Run(".NET Framework: incompatible", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)
@@ -596,4 +613,25 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 			require.Equal(t, version.Exact, level)
 		})
 	}
+}
+
+/*
+Giving an item is the template write, whichever command asks for it.
+
+The fishing kit gives its rod and bait through GiveItem under the fishing-gear
+write; an entry that allows that and not templates would have had a template
+copied into a slot at numbers nobody checked (spec 055).
+*/
+func TestGivingAnItemNeedsTheTemplateWrite(t *testing.T) {
+	_, mem, svc := gateFixture(t)
+	service.WatchEntry(t, func(e *layout.Entry) {
+		e.Writes, e.WriteFeatures = false, []layout.Feature{layout.WriteFishingGear}
+	})
+	require.False(t, svc.CanWrite(layout.WriteItemTemplates), "the fixture's entry writes templates")
+	before := mem.Hex()
+
+	_, err := svc.GiveItem(2289, 1)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "give an item")
+	sameMemory(t, before, mem.Hex(), "something was written anyway")
 }

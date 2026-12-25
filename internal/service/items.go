@@ -78,10 +78,15 @@ TemplateAddr is the address of the pristine template for an item type.
 
 Split out from the block because a few fields a modifier scales sit *beyond* the
 copied span, so they have to be read from the object rather than from the block.
-Kept per type: this is a full region scan and it is the same answer every time
-within a session.
+
+Under an entry with a sample table it is the game's own sample, read now
+(samples.go). Otherwise it is a heap scan, kept per type: a full region scan,
+taken as the same answer all session.
 */
 func (s *Service) TemplateAddr(itemType int32) (uint32, bool) {
+	if entry, _, _ := s.Support(); entry.Samples.Dictionary() {
+		return s.sampleItem(entry, itemType)
+	}
 	if found, known := s.templateAddrs[itemType]; known {
 		return found, found != 0
 	}
@@ -200,6 +205,10 @@ func (s *Service) ApplyPrefix(invs []*inventory.Inventory, slot int, itemType, p
 	}
 	mults := mods.Stats(int(prefix))
 	base := s.PrefixBaseStats(itemType)
+	if entry, _, _ := s.Support(); len(base) == 0 && entry.Samples.Dictionary() {
+		return inventory.PrefixResult{}, &Error{Message: fmt.Sprintf("the game's own sample "+
+			"of %s could not be read, so its modifier was not changed", itemLabel(itemType))}
+	}
 
 	result := inventory.PrefixResult{Written: map[string]float64{}, Skipped: []string{}}
 	if len(base) > 0 {
@@ -312,15 +321,15 @@ func (s *Service) SetItem(slot int, itemType int32, edit ItemEdit) error {
 		runtime's offsets overwrites the item's fields with the wrong ones.
 	*/
 	if ((changed && itemType != 0) || edit.Prefix != nil) && !s.CanWrite(layout.WriteItemTemplates) {
-		_, _, runtime := s.Support()
-		return &Error{Message: fmt.Sprintf("Terraria is running on %s, where this version of "+
-			"terrariabonker can edit an item's fields but not yet change its type or "+
-			"modifier, so nothing was changed (spec 052)", runtime)}
+		return s.noTemplates("change its type or modifier")
 	}
 	var block []byte
 	// Type zero clears the slot, and there is no template for "empty".
 	if changed && itemType != 0 {
-		block, _ = s.TemplateBlock(itemType)
+		var err error
+		if block, err = s.templateFor(itemType); err != nil {
+			return err
+		}
 	}
 	if changed {
 		s.placeItem(invs, slot, itemType, block)
@@ -352,12 +361,17 @@ func applyEdit(inv *inventory.Inventory, slot int, edit ItemEdit) {
 	if edit.AutoReuse != nil {
 		inv.SetAutoReuse(slot, *edit.AutoReuse)
 	}
-	if edit.UseTime != nil {
+	// A use time alone sets the swing to match, as most items have it; a swing
+	// alone is written alone (it was once dropped unless a use time came too).
+	switch {
+	case edit.UseTime != nil:
 		anim := *edit.UseTime
 		if edit.UseAnim != nil {
 			anim = *edit.UseAnim
 		}
 		inv.SetUseSpeed(slot, *edit.UseTime, anim)
+	case edit.UseAnim != nil:
+		inv.SetUseAnim(slot, *edit.UseAnim)
 	}
 	if edit.Pick != nil {
 		inv.SetPick(slot, *edit.Pick)
@@ -371,6 +385,41 @@ func applyEdit(inv *inventory.Inventory, slot int, edit ItemEdit) {
 }
 
 /*
+templateFor is the template block for a new item, or why there is none.
+
+Under an entry with a sample table, no sample is a refusal: a bare type is a
+name with no stats behind it, and copying from anywhere else is how an edited
+item came back as "pristine". Under a heap-scanning entry the old fallback, a
+bare type, stands.
+*/
+func (s *Service) templateFor(itemType int32) ([]byte, error) {
+	block, ok := s.TemplateBlock(itemType)
+	if entry, _, _ := s.Support(); !ok && entry.Samples.Dictionary() {
+		return nil, &Error{Message: fmt.Sprintf("the game's own sample of %s could not be "+
+			"read, so nothing was changed", itemLabel(itemType))}
+	}
+	return block, nil
+}
+
+// itemLabel is an item's name for a message, or its number when the names do
+// not load.
+func itemLabel(itemType int32) string {
+	if names, err := game.ItemNames(); err == nil {
+		return names.Label(int(itemType))
+	}
+	return fmt.Sprintf("item %d", itemType)
+}
+
+// noTemplates is the refusal of a write that copies an item template, under an
+// entry that can edit an item's fields but not yet put a template down.
+func (s *Service) noTemplates(what string) error {
+	_, _, runtime := s.Support()
+	return &Error{Message: fmt.Sprintf("Terraria is running on %s, where this version of "+
+		"terrariabonker can edit an item's fields but not yet %s, so nothing was changed "+
+		"(spec 052)", runtime, what)}
+}
+
+/*
 GiveItem puts a fully-statted item in the first empty main slot, and is which
 slot it used.
 
@@ -380,6 +429,14 @@ snapshot and occupied in the game -- and the give would land on top of a real it
 and destroy it.
 */
 func (s *Service) GiveItem(itemType, stack int32) (int, error) {
+	/*
+		A given item is a template copied into the slot, so it is the template
+		write whichever command asks for it: the fishing kit gives through here
+		under the fishing-gear write, and checked only that (spec 055).
+	*/
+	if !s.CanWrite(layout.WriteItemTemplates) {
+		return 0, s.noTemplates("give an item")
+	}
 	invs, err := s.allInventories()
 	if err != nil {
 		return 0, err
@@ -402,7 +459,10 @@ func (s *Service) GiveItem(itemType, stack int32) (int, error) {
 	if empty < 0 {
 		return 0, &Error{Message: "inventory full -- no empty slot to give into"}
 	}
-	block, _ := s.TemplateBlock(itemType)
+	block, err := s.templateFor(itemType)
+	if err != nil {
+		return 0, err
+	}
 	s.placeItem(invs, empty, itemType, block)
 	for _, inv := range invs {
 		inv.SetStack(empty, stack)

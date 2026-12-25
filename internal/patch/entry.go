@@ -88,6 +88,8 @@ type injectionSet struct {
 var injectionSets = map[string]injectionSet{
 	"mono":  {anchors: Anchors, injections: Injections, arena: "springboard"},
 	"netfx": {anchors: netfxInjectionAnchors, injections: netfxInjections, arena: "allocate"},
+	"mono1462": {anchors: mono1462InjectionAnchors, injections: mono1462Injections,
+		arena: "springboard"},
 }
 
 /*

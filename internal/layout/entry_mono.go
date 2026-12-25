@@ -41,6 +41,10 @@ var monoEntry = Entry{
 	Main: MainBlock{MaxTiles: MainMaxTilesOff, WorldName: MainWorldNameOff, Tile: MainTileOff,
 		NPC: MainNPCOff, Projectile: MainProjectileOff, Recipe: MainRecipeOff,
 		Player: MainPlayerOff, NPCFrameCount: MainNPCFrameCountOff},
+	// Measured on 1.4.6.2 (spec 055) and assumed for 1.4.5.8: the same runtime
+	// and the same corlib Dictionary, and ContentSamples' first three statics
+	// unchanged since 1.4.4.
+	Samples: monoSamples,
 	Item: ItemFields{
 		Type: ItemType, Stack: ItemStack, UseTime: ItemUseTime, UseAnim: ItemUseAnim,
 		Pick: ItemPick, TileBoost: ItemTileBoost, Damage: ItemDamage, Rare: ItemRare,
@@ -195,3 +199,7 @@ var monoCheats = map[string]CheatSite{
 		Orig:    []byte{0x01, 0x00, 0x00, 0x00},
 		Encoder: "imm32-min1"},
 }
+
+// monoSamples is ContentSamples.ItemsByType under wine-mono (spec 055).
+var monoSamples = SampleTable{ItemsSlot: 0x08, Entries: 0x0C, Count: 0x20,
+	Row: 16, RowHash: 0x00, RowNext: 0x04, RowKey: 0x08, RowValue: 0x0C}

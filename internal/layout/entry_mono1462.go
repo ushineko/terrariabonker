@@ -74,26 +74,35 @@ var mono1462Entry = Entry{
 		// Entity.direction. The 1.4.5.8 entry reads 0x2C, which is oldDirection.
 		PlayerDirectionFromLife: 0x030 - 0x748,
 		// oldDirection to the end of Entity, then everything past the
-		// references (0x044..0x07B) to the end of the object. Unused until
-		// npc-spawn is a write this entry makes (spec 055, phase B).
-		CopySpans: [][2]int{{0x02C, 0x044}, {0x07C, 0x298}}},
+		// references (0x044..0x07B) to the end of the object, less the
+		// generation byte: the slot's own count, which the game raises each time
+		// the slot is filled (slot 6 read 10, slot 11 went 0 to 1 on reuse) and
+		// every template holds at 0.
+		CopySpans:  [][2]int{{0x02C, 0x044}, {0x07C, 0x0CB}, {0x0CC, 0x298}},
+		Generation: 0x0CB},
 	Selling: SellFields{ItemValue: 0x11C, BankFromLife: 0x0F0 - 0x748, ChestItem: 0x008},
 	Recipes: RecipeFields{CreateItem: 0x008, RequiredItem: 0x00C, RequiredTile: 0x01C,
 		PlaceStyle: 0x0A0, TextValue: 0x00C, Resolver: "mono"},
 	Main: MainBlock{MaxTiles: 0x5A8, WorldName: 0x680, Tile: 0x9C0,
 		NPC: 0x9D4, Projectile: 0x9E0, Recipe: 0xA8C,
 		Player: 0xAA0, NPCFrameCount: 0xC54},
+	// ContentSamples' statics: NpcsByNetId, ProjectilesByType, ItemsByType, ...;
+	// Dictionary<TKey,TValue> as wine-mono's corlib lays it out (_buckets 0x08,
+	// _entries 0x0C, _count 0x20); a row is {hashCode, next, key, value}.
+	Samples: monoSamples,
 	Reads: []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles, ReadProjectiles, ReadContent,
 		ReadRecipes},
 	LocalPlayer: ByAnchor,
-	Writes:      false,
-	Enabled:     true,
+	// Every write and every cheat, each enabled after a live check (spec 055,
+	// phases B and C, 2026-12-24); the checks are recorded in the spec.
+	Writes:  true,
+	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
 	PlayerValues: map[string]int{"pickSpeed": 0x8E8 - 0x748, "blockRange": 0xA08 - 0x748},
-	Anchors:      map[string]AnchorDef{},
-	Cheats:       map[string]CheatSite{},
-	Injections:   "",
+	Anchors:      mono1462Anchors,
+	Cheats:       mono1462Cheats,
+	Injections:   "mono1462",
 	Tiles: TileShape{TypeOff: 0x08, HeaderOff: 0x0E, ActiveBit: 0x20,
 		Record: 24, DataOff: 0x10, Resolver: "mono"},
 	Projectiles: ProjectileShape{AIOff: 0x044, LocalAIOff: 0x048,
@@ -104,4 +113,63 @@ var mono1462Entry = Entry{
 		ExtraUpdatesOff: 0x104, ScaleOff: 0x08C,
 		TileCollideOff: 0x100},
 	Provenance: "cmd/monofields against the live game, 1.4.6.2+27049944 on wine-mono 11.3.0, 2026-12-24 (spec 055)",
+}
+
+/*
+mono1462Anchors are 1.4.5.8's in-place anchors as they read on 1.4.6.2, each
+disassembled at its one match in the running game (spec 055, phase C,
+2026-12-24). Player's fields all moved by +0x10, so the two ResetEffects anchors
+carry their displacements +0x10 and are otherwise the same instructions;
+ApplyItemTime's tail and the pylon placement hook hold no field displacement and
+match byte for byte. Each is added here once a cheat through it is confirmed in
+play.
+*/
+var mono1462Anchors = map[string]AnchorDef{
+	// The blockRange (0xA08) and pickSpeed (0x8E8) resets wildcarded, as the
+	// cheats overwrite them; then wereWolf 0x876, rulerGrid 0x880, rulerLine 0x881.
+	"reset_block": {Pattern: "?? ?? ?? ?? ?? ?? ?? ?? ?? ?? D9 E8 ?? ?? ?? ?? ?? ?? " +
+		"C6 87 76 08 00 00 00 C6 87 80 08 00 00 00 C6 87 81 08 00 00 01",
+		// 2026-12-24: mining and reach confirmed in play, and off again with
+		// the resets back.
+		Verified: []string{Build1462s27049944}},
+	// ApplyItemTime's tail, byte for byte 1.4.5.8's. 2026-12-24: `mov edi,4`
+	// confirmed in play (placing much faster), and the clamp back.
+	"place": {Pattern: "DE C9 DD 5D F0 F2 0F 10 45 F0 F2 0F 2C C8 8B F9 85 C0 7E 0A " +
+		"?? ?? ?? ?? ?? ?? ?? ?? ?? ?? 89 7C 24 04 8B 45 08 89 04 24",
+		Verified: []string{Build1462s27049944}},
+	// The pylon placement hook, byte for byte 1.4.5.8's. 2026-12-24: a second
+	// Underworld Pylon refused with the cheat off and placed with it on.
+	"pylon_place": {Pattern: "?? ?? ?? 83 EC 18 B8 ?? ?? ?? ?? F7 00 01 00 00 00 74 05 " +
+		"E8 ?? ?? ?? ?? 8B 45 14 0F B6 C0 0F B6 C8 8B 05 ?? ?? ?? ?? " +
+		"89 4C 24 04 89 04 24 39 00 8D 6D 00 E8 ?? ?? ?? ??",
+		Verified: []string{Build1462s27049944}},
+	// maxMinions 0x408, then maxTurrets 0xA70. 2026-12-24: the cap at 5
+	// confirmed in play (five baby slimes), and back to 1.
+	"reset_minions": {Pattern: "C7 87 08 04 00 00 ?? ?? ?? ?? C7 87 70 0A 00 00 01 00 00 00",
+		Verified: []string{Build1462s27049944}},
+}
+
+// mono1462Cheats are monoCheats with the two ResetEffects stores' displacements
+// moved; the overwrites are the same instructions.
+var mono1462Cheats = map[string]CheatSite{
+	// fstp [edi+8E8] becomes fstp st(0) and four nops.
+	"mining": {Anchor: "reset_block", PatchOff: 12,
+		Orig:    []byte{0xD9, 0x9F, 0xE8, 0x08, 0x00, 0x00},
+		Patched: []byte{0xDD, 0xD8, 0x90, 0x90, 0x90, 0x90}},
+	// mov dword [edi+A08], 0, nopped out.
+	"reach": {Anchor: "reset_block", PatchOff: 0,
+		Orig:    []byte{0xC7, 0x87, 0x08, 0x0A, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00},
+		Patched: []byte{0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90}},
+	// The one-of-a-type check becomes `xor eax,eax; ret`.
+	"pylons": {Anchor: "pylon_place", PatchOff: 0,
+		Orig:    []byte{0x55, 0x8B, 0xEC},
+		Patched: []byte{0x31, 0xC0, 0xC3}},
+	// `mov eax,1; cmp edi,eax; cmovl edi,eax` becomes `mov edi,N` and nops.
+	"fast_place": {Anchor: "place", PatchOff: 20,
+		Orig:    []byte{0xB8, 0x01, 0x00, 0x00, 0x00, 0x3B, 0xF8, 0x0F, 0x4C, 0xF8},
+		Encoder: "mov-edi-imm32-min1"},
+	// The immediate of `maxMinions = 1`.
+	"max_minions": {Anchor: "reset_minions", PatchOff: 6,
+		Orig:    []byte{0x01, 0x00, 0x00, 0x00},
+		Encoder: "imm32-min1"},
 }

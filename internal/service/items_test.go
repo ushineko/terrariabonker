@@ -62,6 +62,66 @@ func plantTemplateInto(mem *execMem) {
 	*/
 	plantKitTemplate(mem, kitRodAt, service.KitRod, "ITEM_FISHING_POLE", 50)
 	plantKitTemplate(mem, kitBaitAt, service.KitBait, "ITEM_BAIT", 35)
+
+	// And the game's sample table holding all three, which is where a mono
+	// entry takes templates from (spec 055).
+	// Type 9, which the expectation tests change a slot to, gets the bare
+	// minimum of a sample.
+	mem.PokeBytes(samplesNineAt, u32(itemVTable))
+	mem.PokeI32(samplesNineAt+uint32(layoutItemType), 9)
+	plantSampleTable(mem, map[int32]uint32{
+		templateType: templateAt, service.KitRod: kitRodAt, service.KitBait: kitBaitAt,
+		9: samplesNineAt,
+	})
+}
+
+// Where the planted sample table goes: ContentSamples' static block, the two
+// dictionaries in it, their entries arrays, and the items for keys 0..2.
+const (
+	samplesStaticAt = base + 0xD8000
+	samplesDictAt   = base + 0xD8100
+	samplesNPCAt    = base + 0xD8200
+	samplesNPCArrAt = base + 0xD8300
+	samplesFirstAt  = base + 0xD8400 // three items, 0x200 apart
+	samplesNineAt   = base + 0xD8A00
+	samplesArrAt    = base + 0xD9000
+	samplesRows     = 4400
+)
+
+/*
+plantSampleTable is Terraria.ID.ContentSamples as the game builds it: a static
+block whose first slot is NpcsByNetId and whose third is ItemsByType, a
+Dictionary<int, Item> filled in order with one item per type, each row {hash,
+next, key, value}. Types not given have rows with no item behind them.
+*/
+func plantSampleTable(mem *execMem, items map[int32]uint32) {
+	plantSampleTableAt(mem, samplesDictAt, samplesArrAt, items)
+	mem.PokeBytes(samplesStaticAt, u32(samplesNPCAt))
+	mem.PokeBytes(samplesStaticAt+0x08, u32(samplesDictAt))
+	mem.PokeBytes(samplesNPCAt+0x0C, u32(samplesNPCArrAt))
+	mem.PokeI32(samplesNPCAt+0x20, 3)
+	mem.PokeI32(samplesNPCArrAt+layout.ArrLenOff, 3)
+}
+
+// plantSampleTableAt writes a dictionary at dict with its entries array at arr,
+// so a test can move the table as the garbage collector does.
+func plantSampleTableAt(mem *execMem, dict, arr uint32, items map[int32]uint32) {
+	mem.PokeBytes(dict+0x0C, u32(arr))
+	mem.PokeI32(dict+0x20, samplesRows)
+	mem.PokeI32(arr+layout.ArrLenOff, samplesRows)
+	for k := range uint32(samplesRows) {
+		row := arr + layout.ArrDataOff + k*16
+		mem.PokeBytes(row, u32(k))
+		mem.PokeBytes(row+4, u32(0xFFFFFFFF))
+		mem.PokeBytes(row+8, u32(k))
+		at := items[int32(k)] //nolint:gosec // a planted key
+		if k < 3 {
+			at = samplesFirstAt + k*0x200
+			mem.PokeBytes(at, u32(itemVTable))
+			// Type 0 keeps them out of the catalog, which lists types above it.
+		}
+		mem.PokeBytes(row+12, u32(at))
+	}
 }
 
 // Where the kit's own templates go.
@@ -197,4 +257,41 @@ func TestATypedFieldWinsOverTheModifier(t *testing.T) {
 			require.Equal(t, int32(59), slot.Prefix, "the modifier was not applied")
 		}
 	}
+}
+
+/*
+A swing animation given alone is written, and the use time left as it was.
+
+It used to be dropped unless a use time came with it, so `set-item --use-anim`
+reported success and changed nothing (found on 1.4.6.2, 2026-12-24).
+*/
+func TestASwingAloneIsWritten(t *testing.T) {
+	mem := plant()
+	plantTemplateInto(mem)
+	svc := service.New(mem, -1)
+	slot := func() service.ItemSlot {
+		inv, err := svc.Inventory()
+		require.NoError(t, err)
+		for _, s := range inv {
+			if s.Slot == 1 {
+				return s
+			}
+		}
+		t.Fatal("slot 1 is not in the inventory")
+		return service.ItemSlot{}
+	}
+	before := slot()
+
+	anim := before.UseAnim + 17
+	require.NoError(t, svc.SetItem(1, before.Type, service.ItemEdit{UseAnim: &anim}))
+	after := slot()
+	require.Equal(t, anim, after.UseAnim, "the swing was not written")
+	require.Equal(t, before.UseTime, after.UseTime, "the use time moved with it")
+
+	// A use time alone still brings the swing along.
+	useTime := before.UseTime + 3
+	require.NoError(t, svc.SetItem(1, before.Type, service.ItemEdit{UseTime: &useTime}))
+	after = slot()
+	require.Equal(t, useTime, after.UseTime)
+	require.Equal(t, useTime, after.UseAnim)
 }

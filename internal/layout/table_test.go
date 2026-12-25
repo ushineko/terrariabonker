@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "731644521aa7d8d81a034ce03fa2ebb885485dfac7541b4ba66b38b7e089e86e",
+	require.Equal(t, "776241ca71cf9bd8bce58a0d2d0159ec82a7b0d65b70b2e5df8fc87b3689dbfd",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -245,6 +245,17 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 		Boss: npc["boss"], Town: npc["townNPC"], Active: npc["active"], Color: npc["color"],
 		Size: 0x298, Resolver: "mono"}, e.NPC)
 	require.Equal(t, entity["direction"]-life, e.Spawn.PlayerDirectionFromLife)
+	// NPC's <generation>k__BackingField (u1), between setFrameSize and netUpdate.
+	require.Equal(t, 0x0CB, e.Spawn.Generation)
+	require.Equal(t, [][2]int{{0x02C, 0x044}, {0x07C, e.Spawn.Generation},
+		{e.Spawn.Generation + 1, e.NPC.Size}}, e.Spawn.CopySpans)
+	require.Zero(t, monoEntry.Spawn.Generation, "1.4.5.8 has no generation byte")
+
+	// ContentSamples' statics (ItemsByType third) and corlib's Dictionary, from
+	// cmd/monofields --dump, with the row layout read off the live table.
+	require.Equal(t, SampleTable{ItemsSlot: 0x08, Entries: 0x0C, Count: 0x20,
+		Row: 16, RowHash: 0, RowNext: 4, RowKey: 8, RowValue: 12}, e.Samples)
+	require.False(t, clrEntry.Samples.Dictionary(), "the CLR's templates are not measured as a dictionary")
 
 	require.Equal(t, MainBlock{MaxTiles: main["maxTilesX"], WorldName: main["worldName"],
 		Tile: main["tile"], NPC: main["npc"], Projectile: main["projectile"], Recipe: main["recipe"],
@@ -252,16 +263,19 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 }
 
 /*
-The 1.4.6.2 entry reads and does not write, and has no cheats, until each is
-checked against the live game (spec 055, phases B and C).
+The 1.4.6.2 entry writes everything, every write and cheat having been checked in
+play (spec 055, phases B and C): what the CLR entry lists one by one, it makes
+whole.
 */
-func TestThe1462EntryStartsReadOnly(t *testing.T) {
+func TestThe1462EntryWritesWhatWasChecked(t *testing.T) {
 	e := mono1462Entry
-	require.False(t, e.Writes)
-	require.Empty(t, e.WriteFeatures)
-	require.Empty(t, e.Anchors)
-	require.Empty(t, e.Cheats)
-	require.Empty(t, e.Injections)
+	require.True(t, e.Writes)
+	require.Empty(t, e.WriteFeatures, "a full writer lists nothing")
+	for _, f := range clrEntry.WriteFeatures {
+		require.True(t, e.CanWrite(f), "cannot write %s", f)
+	}
+	// Its own injection set.
+	require.Equal(t, "mono1462", e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
 		ReadProjectiles, ReadContent, ReadRecipes} {
 		require.True(t, e.CanRead(f), "cannot read %s", f)
@@ -630,4 +644,30 @@ func TestTheCLRSpawnFieldsAreTheTable(t *testing.T) {
 	require.Equal(t, SpawnFields{WhoAmI: 0x08, Position: 0x0C, Velocity: 0x14, OldPosition: 0x1C,
 		PlayerDirectionFromLife: 0x2C - 0x738,
 		CopySpans:               [][2]int{{0x2C, 0x44}, {0x70, 0x298}}}, monoEntry.Spawn)
+}
+
+/*
+The 1.4.6.2 cheats are the ones confirmed in play (spec 055, phase C), and each
+ResetEffects site stores to the field its value is written to: the displacement
+in its original bytes, less statLife, is the entry's PlayerValues for it.
+*/
+func TestThe1462CheatsAreTheConfirmedOnes(t *testing.T) {
+	e := mono1462Entry
+	names := []string{}
+	for name := range e.Cheats {
+		names = append(names, name)
+	}
+	require.ElementsMatch(t, []string{"mining", "reach", "max_minions", "fast_place", "pylons"}, names)
+	fieldOf := map[string]string{"mining": "pickSpeed", "reach": "blockRange"}
+	for cheat, field := range fieldOf {
+		site, ok := e.Cheats[cheat]
+		if !ok {
+			continue
+		}
+		disp := int(int32(binary.LittleEndian.Uint32(site.Orig[2:6]))) //nolint:gosec // a 4-byte displacement
+		require.Equal(t, disp-e.Player.LifeInObject, e.PlayerValues[field], "%s stores to +%#x", cheat, disp)
+	}
+	for _, a := range e.Anchors {
+		require.Equal(t, []string{Build1462s27049944}, a.Verified)
+	}
 }

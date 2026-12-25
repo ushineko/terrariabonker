@@ -262,7 +262,7 @@ The same Terraria from Steam on both platforms; what differs is what runs it.
 
 | | Windows | Linux |
 | :--- | :--- | :--- |
-| Terraria | 1.4.5.8 | 1.4.5.8 (and 1.4.5.7); 1.4.6.2 read-only, see [Version safety](#version-safety) |
+| Terraria | 1.4.5.8 | 1.4.6.2 and 1.4.5.8 (and 1.4.5.7), see [Version safety](#version-safety) |
 | The game runs on | .NET Framework 4.8.1 | Proton |
 | Tested on | Windows 11 | Arch-based Linux with KDE Plasma (Wayland) |
 | Privileges | none | root for the command line, through sudo |
@@ -499,10 +499,9 @@ position is remembered too.
 Developed and tested on **1.4.5.8**, and on **1.4.5.7** before it — except the ore
 extractor and multiple pylons, which are 1.4.5.8 only. On Windows, 1.4.5.8 only.
 
-**1.4.6.2 on Linux is read-only for now.** The tool shows your character, inventory, world,
-item and NPC catalog and recipes, but changes nothing and offers no cheats. Edits and cheats
-come back one at a time as each is checked against the new version. On Windows, 1.4.6.2 is
-not supported yet.
+**1.4.6.2 is supported on Linux.** Every edit and every cheat was checked in the game on
+1.4.6.2. Infinite mana is the one exception: it is not checked there yet. On Windows,
+1.4.6.2 is not supported yet.
 
 A cheat is tied to the exact version it was built against, so the tool checks what you are
 running:
@@ -613,6 +612,12 @@ Every change worth telling a user about adds a line here under
 `### Unreleased`, in the same commit as the change. Releasing renames that
 heading to the version and its date, and those lines become the release
 notes.
+
+### v0.47.0 (2026-12-25)
+
+- Terraria 1.4.6.2 on Linux is fully supported: every edit and every cheat works on it, each checked in the game. Infinite mana is not checked on 1.4.6.2 yet. On Windows, 1.4.6.2 is still not supported.
+- Giving an item, changing an item's type and removing a modifier take the item from the game's own list of pristine items. Before, they could copy one of the game's leftover copies of an item you had edited and hovered over, so removing a modifier could leave its bonuses behind.
+- Changing only an item's swing animation, in `set-item --use-anim` or the item editor, now takes effect. Before, it reported success and changed nothing unless the use time was changed too.
 
 ### v0.46.0 (2026-12-24)
 

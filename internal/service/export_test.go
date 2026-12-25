@@ -30,5 +30,16 @@ func WatchRuntime(t interface{ Cleanup(func()) }, answer string) {
 	detectRuntime = func(int) string { return answer }
 }
 
+// WatchEntry changes the entry the service selects, for the duration of a test.
+func WatchEntry(t interface{ Cleanup(func()) }, change func(*layout.Entry)) {
+	was := selectEntry
+	t.Cleanup(func() { selectEntry = was })
+	selectEntry = func(build, runtime string) (layout.Entry, layout.Support) {
+		e, support := was(build, runtime)
+		e = layout.Derive(e, change)
+		return e, support
+	}
+}
+
 // WorldNameSlot is worldNameSlot, for the test that it follows the entry.
 func (s *Service) WorldNameSlot(e layout.Entry) (uint32, bool) { return s.worldNameSlot(e) }

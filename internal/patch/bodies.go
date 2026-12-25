@@ -172,6 +172,12 @@ esp restored after each call so the stub is correct whichever way the arguments
 were cleaned up.
 */
 func InventoryAccsBody(b *Builder) ([]byte, error) {
+	return inventoryAccsBody(b, 0x7D, 0x6C)
+}
+
+// inventoryAccsBody is InventoryAccsBody for a layout whose Item keeps its
+// accessory flag and its type at the offsets given.
+func inventoryAccsBody(b *Builder, accessory, itemType byte) ([]byte, error) {
 	applyFn, err := CallTarget(b, "equip_apply", 15) // the effects
 	if err != nil {
 		return nil, err
@@ -207,11 +213,11 @@ func InventoryAccsBody(b *Builder) ([]byte, error) {
 			"jump over in one byte", len(guarded))
 	}
 
-	out := []byte{0x8B, 0x00}                   // the displaced load: the Item pointer
-	out = append(out, 0x80, 0x78, 0x7D, 0x00)   // cmp byte [eax+7D],0 -- is it an accessory
-	out = append(out, 0x74, byte(len(guarded))) //nolint:gosec // checked above
+	out := []byte{0x8B, 0x00}                      // the displaced load: the Item pointer
+	out = append(out, 0x80, 0x78, accessory, 0x00) // cmp byte [eax+accessory],0
+	out = append(out, 0x74, byte(len(guarded)))    //nolint:gosec // checked above
 	out = append(out, guarded...)
-	return append(out, 0x8B, 0x40, 0x6C), nil // the displaced load of the item type
+	return append(out, 0x8B, 0x40, itemType), nil // the displaced load of the item type
 }
 
 /*
@@ -351,12 +357,18 @@ modify the game; keeping that out means the bytes can be built and compared
 without touching anything.
 */
 func AutoUseBody(arena uint32, overwrite []byte) []byte {
+	return autoUseBody(arena, overwrite, UseItemOff)
+}
+
+// autoUseBody is AutoUseBody for a layout whose Player keeps controlUseItem at
+// the offset given.
+func autoUseBody(arena uint32, overwrite []byte, useItem uint32) []byte {
 	armed := arena + AutoUseArmedOff
 	count := arena + AutoUseCountOff
 	release := arena + AutoUseReleaseOff
 
 	tail := []byte{0xC6, 0x80}
-	tail = append(tail, u32(UseItemOff)...)
+	tail = append(tail, u32(useItem)...)
 	tail = append(tail, 0x01)
 	// And the release flag, so the game reads a fresh press rather than a hold.
 	// Its offset lives in the arena rather than in the instruction, so a

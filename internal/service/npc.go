@@ -166,6 +166,10 @@ func (s *Service) SpawnNPC(netID int32, distanceTiles int) (Spawn, error) {
 	x := math.Max(100.0*16, float64(px)-float64(facing)*float64(distanceTiles)*16.0)
 
 	at := func(off int) uint32 { return obj + uint32(off) } //nolint:gosec // an offset in an object
+	var generation []byte
+	if entry.Spawn.Generation != 0 {
+		generation = s.Mem.Read(at(entry.Spawn.Generation), 1)
+	}
 	for _, span := range entry.Spawn.CopySpans {
 		s.Mem.Write(at(span[0]), block[span[0]:span[1]])
 	}
@@ -173,6 +177,9 @@ func (s *Service) SpawnNPC(netID int32, distanceTiles int) (Spawn, error) {
 	s.Mem.Write(at(entry.Spawn.Position), f32Pair(float32(x), py))
 	s.Mem.Write(at(entry.Spawn.Velocity), make([]byte, 8))
 	s.Mem.Write(at(entry.Spawn.OldPosition), f32Pair(float32(x), py))
+	if len(generation) == 1 {
+		s.Mem.Write(at(entry.Spawn.Generation), []byte{generation[0] + 1})
+	}
 	s.Mem.Write(at(entry.NPC.Active), []byte{1})
 
 	return Spawn{
