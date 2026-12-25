@@ -564,7 +564,7 @@ overrides the build, not the entry. Under .NET Framework it selects the 1.4.5.8
 numbers, and the build gate calls that incompatible: refused unless forced.
 */
 func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
-	t.Run("wine-mono: compatible, writing only what was checked", func(t *testing.T) {
+	t.Run("wine-mono: compatible and writable", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)
 		plantVersionInto(mem, "1.4.6.2")
 		service.WatchRuntime(t, "wine-mono-11.3.0")
@@ -572,16 +572,26 @@ func TestTheBuildIsJudgedAgainstItsRuntimesNumbers(t *testing.T) {
 		require.Equal(t, version.Exact, level)
 		entry, _, _ := svc.Support()
 		require.Equal(t, "wine-mono 1.4.6.2", entry.Name)
+		require.NoError(t, svc.RequireCompatible(false))
+		for _, f := range []layout.Feature{layout.WritePlayerStats, layout.WriteItemFields,
+			layout.WriteItemTemplates, layout.WriteBuffs, layout.WriteFishingGear, layout.WriteSelling,
+			layout.WriteProjectiles, layout.WriteNPCSpawn, layout.CheatFeature("mining"),
+			layout.CheatFeature("teleport")} {
+			require.NoError(t, svc.RequireWritable(f, false), "a %s write", f)
+		}
+	})
+	t.Run("an entry writing some features: those, and read-only for the rest", func(t *testing.T) {
+		_, mem, svc := gateFixture(t)
+		plantVersionInto(mem, "1.4.6.2")
+		service.WatchRuntime(t, "wine-mono-11.3.0")
+		service.WatchEntry(t, func(e *layout.Entry) {
+			e.Writes, e.WriteFeatures = false, []layout.Feature{layout.WritePlayerStats}
+		})
 		err := svc.RequireCompatible(false)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "can only read")
 		require.NoError(t, svc.RequireWritable(layout.WritePlayerStats, false))
-		for _, f := range []layout.Feature{layout.WritePlayerStats, layout.WriteItemFields,
-			layout.WriteItemTemplates, layout.WriteBuffs, layout.WriteFishingGear, layout.WriteSelling,
-			layout.WriteProjectiles, layout.WriteNPCSpawn} {
-			err := svc.RequireWritable(f, true)
-			require.Equal(t, entry.CanWrite(f), err == nil, "a forced %s write", f)
-		}
+		require.Error(t, svc.RequireWritable(layout.WriteSelling, true), "a forced write it does not make")
 	})
 	t.Run(".NET Framework: incompatible", func(t *testing.T) {
 		_, mem, svc := gateFixture(t)

@@ -1,8 +1,9 @@
 # Spec 055: Terraria 1.4.6.2 under wine-mono
 
-## Status: INCOMPLETE
+## Status: COMPLETE
 
-Phase A (reads) is complete and released in v0.46.0. Phases B and C are open.
+Phase A (reads) released in v0.46.0. Phases B (writes) and C (cheats) released in v0.47.0:
+with every write and cheat checked in play, the entry is a full writer (`Writes: true`).
 
 > **Note**: This work has no associated issue tracker ticket (personal utility).
 
@@ -218,6 +219,10 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] teleport (`trigger_ping` +0 tightened, `player_teleport` −0x32 re-cut), checked
       2026-12-24: a double-click on the fullscreen map teleported the maintainer to the
       ping (into lava, as it happened). Off, `8B 4D 08 89 4C 24 04` back.
+- [x] With all of the above checked, the entry writes everything (`Writes: true`, no
+      feature list): `TestThe1462EntryWritesWhatWasChecked`; the gate test's 1.4.6.2 case
+      now expects every write to pass, and the partly-writing contract stays tested on a
+      derived entry. `make test`, `make lint` and the Windows cross-build pass.
 
 Seen during phase C, not explained:
 - `extract --watch` reported the one clump twice, "9 of 9 tiles mined" at (4219, 2252)
@@ -268,7 +273,8 @@ The teleport stub's object offset (0x738 in 1.4.5.8) is covered when teleport be
 
 ## Risks & Assumptions
 
-- **Rollback**: revert. The 1.4.5.8 entry is untouched, and the new one starts read-only.
+- **Rollback**: revert, or set the 1.4.6.2 entry's `Writes` back to false, which makes it
+  read-only again. The 1.4.5.8 entry is untouched.
 - **A read with a wrong number is safe; a write is not.** Hence reads first, and each write
   feature after its own live check.
 - **Field offsets from the runtime are authoritative; machine code is not derived from
@@ -289,8 +295,16 @@ Environment: the maintainer's machine, Terraria 1.4.6.2 under Proton, a world lo
 | `terrariabonker version` | 1.4.6.2, compatible | gate |
 | `terrariabonker status` | the character by name, HP and mana | live reads |
 | `terrariabonker inventory` | the slots as the game shows them | live reads |
-| `terrariabonker build-check` | no cheat available | cheats off |
-| The control panel | opens, shows the character, cheats unavailable | live reads (pending: the maintainer's eye) |
+| `terrariabonker build-check` | runtime supported, build known-good, all 15 cheats ok | phase C |
+| `terrariabonker patch status` | every cheat listed, none on | phase C |
+| The control panel | opens, shows the character, no build question, cheats toggle | phase B, C |
+
+Results, 2026-12-25, built from the release branch: `version` reported 1.4.6.2+27049944,
+exact; `status` named "tbonker2" with HP 100/100 and mana 20/20; `inventory` listed 59
+slots; `build-check` reported wine-mono-11.3.0 supported, recognised and known-good, with
+all 15 cheats ok; `patch status` listed them all off. The maintainer opened the control
+panel: it showed the character, asked nothing, and cheats toggled on and off in play.
+Every write and cheat had its own live check before this (the phase B and C criteria).
 
 ### Prod visibility
 

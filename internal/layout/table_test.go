@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "52ac90d073f139105ff8a65b18fd5ee48dcc1510dbc2f3854fb32db658981c65",
+	require.Equal(t, "776241ca71cf9bd8bce58a0d2d0159ec82a7b0d65b70b2e5df8fc87b3689dbfd",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -263,23 +263,18 @@ func TestThe1462EntryIsWhatTheRuntimeReported(t *testing.T) {
 }
 
 /*
-The 1.4.6.2 entry writes only what has been checked against the live game, and
-has no cheats until each is (spec 055, phases B and C).
+The 1.4.6.2 entry writes everything, every write and cheat having been checked in
+play (spec 055, phases B and C): what the CLR entry lists one by one, it makes
+whole.
 */
-func TestThe1462EntryStartsReadOnly(t *testing.T) {
+func TestThe1462EntryWritesWhatWasChecked(t *testing.T) {
 	e := mono1462Entry
-	require.False(t, e.Writes)
-	// Only the writes checked in play so far (spec 055, phase B).
-	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
-		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
-		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place"), CheatFeature("pylons"),
-		CheatFeature("spawn_rate"), CheatFeature("loot"), CheatFeature("pickup"),
-		CheatFeature("tool_reach"), CheatFeature("smart_cursor"),
-		CheatFeature("vanity_accs"), CheatFeature("inventory_accs"),
-		CheatFeature("ore_extract"), CheatFeature("auto_use"),
-		CheatFeature("teleport")}, e.WriteFeatures)
-	// Its own injection set; none of its cheats is a write yet but those confirmed.
+	require.True(t, e.Writes)
+	require.Empty(t, e.WriteFeatures, "a full writer lists nothing")
+	for _, f := range clrEntry.WriteFeatures {
+		require.True(t, e.CanWrite(f), "cannot write %s", f)
+	}
+	// Its own injection set.
 	require.Equal(t, "mono1462", e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,
 		ReadProjectiles, ReadContent, ReadRecipes} {

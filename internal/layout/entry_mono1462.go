@@ -93,18 +93,9 @@ var mono1462Entry = Entry{
 	Reads: []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles, ReadProjectiles, ReadContent,
 		ReadRecipes},
 	LocalPlayer: ByAnchor,
-	Writes:      false,
-	// Each write is enabled after a live check (spec 055, phase B): life and
-	// mana, current and caps, the statLife-relative fields above; an item's own
-	// fields, edited in place; buffs; item templates, from the sample table;
-	// fishing gear; selling; projectile edits; NPC spawns.
-	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
-		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place"), CheatFeature("pylons"),
-		CheatFeature("spawn_rate"), CheatFeature("loot"), CheatFeature("pickup"),
-		CheatFeature("tool_reach"), CheatFeature("smart_cursor"), CheatFeature("vanity_accs"),
-		CheatFeature("inventory_accs"), CheatFeature("ore_extract"),
-		CheatFeature("auto_use"), CheatFeature("teleport")},
+	// Every write and every cheat, each enabled after a live check (spec 055,
+	// phases B and C, 2026-12-24); the checks are recorded in the spec.
+	Writes:  true,
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
