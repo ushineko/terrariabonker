@@ -169,8 +169,28 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match), checked 2026-12-24: with
       the cheat off a second Underworld Pylon (5652, new in 1.4.6) was refused; on, the hook
       began `xor eax,eax; ret` and it placed; off, `55 8B EC` back.
-- [ ] tool_reach, smart_cursor, ore_extract, spawn_rate, loot, vanity_accs,
-      inventory_accs, pickup, auto_use, teleport (injections: no 1.4.6.2 set yet)
+- [x] A 1.4.6.2 injection set (`patch/injections_mono1462.go`, `Injections: "mono1462"`),
+      each anchor matched and disassembled in the running game, 2026-12-24. Nine of
+      mono's patterns match as they are; re-cut: `borders_movement` (slotsMinions is
+      gone; the tail is now `whoAmI == Main.myPlayer`), `player_teleport` (0xC04 = 100,
+      0x474 = 4: not every Player field moved +0x10), `trigger_ping` (a trailing
+      `netMode == 1` test, the bare tail matching a second method), `inventory_scan`
+      (inventory 0xE4), `equip_benefits` (accessory 0x75). `trydrop` matches four
+      CommonDrop-shaped methods, all with the displaced bytes loot expects. The
+      inventory-accessory stub bakes Item.accessory 0x75 and type 0x64, the auto-use
+      stub controlUseItem 0x682 and releaseUseItem 0x68F, and its displaced store
+      numMinions 0x40C. No cheat of the set is a write the entry makes until it is
+      confirmed below.
+- [ ] spawn_rate
+- [ ] loot
+- [ ] pickup
+- [ ] tool_reach
+- [ ] smart_cursor
+- [ ] vanity_accs
+- [ ] inventory_accs
+- [ ] ore_extract
+- [ ] auto_use
+- [ ] teleport
 
 Found during phase B, fixed:
 - **Templates came from the first item of a type in the heap** (all mono builds). The game

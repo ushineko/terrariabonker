@@ -354,7 +354,11 @@ func (p *Patcher) stubBody(inj Injection, value float64) ([]byte, error) {
 		if inj.Name == "auto_use" {
 			// The words the stub reads, set up before it can run. Never inherit
 			// a pending press from a past run.
-			p.Mem.Write(arena+AutoUseReleaseOff, i32(ReleaseItemOff))
+			release := inj.ReleaseItem
+			if release == 0 {
+				release = ReleaseItemOff
+			}
+			p.Mem.Write(arena+AutoUseReleaseOff, i32(release))
 			p.Mem.Write(arena+AutoUseArmedOff, i32(0))
 		}
 		return body, nil

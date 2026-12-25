@@ -107,7 +107,7 @@ var mono1462Entry = Entry{
 	PlayerValues: map[string]int{"pickSpeed": 0x8E8 - 0x748, "blockRange": 0xA08 - 0x748},
 	Anchors:      mono1462Anchors,
 	Cheats:       mono1462Cheats,
-	Injections:   "",
+	Injections:   "mono1462",
 	Tiles: TileShape{TypeOff: 0x08, HeaderOff: 0x0E, ActiveBit: 0x20,
 		Record: 24, DataOff: 0x10, Resolver: "mono"},
 	Projectiles: ProjectileShape{AIOff: 0x044, LocalAIOff: 0x048,
