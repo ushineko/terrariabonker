@@ -94,8 +94,8 @@ var mono1462Entry = Entry{
 	// Each write is enabled after a live check (spec 055, phase B): life and
 	// mana, current and caps, the statLife-relative fields above; an item's own
 	// fields, edited in place; buffs; item templates, from the sample table;
-	// fishing gear.
-	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear},
+	// fishing gear; selling.
+	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling},
 	Enabled:       true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.

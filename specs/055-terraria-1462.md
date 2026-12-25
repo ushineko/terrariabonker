@@ -123,7 +123,12 @@ Phase B (each enabled only after its live check; nothing ships until B and C are
       sample; `--restore` put the rods back to 15 and 30 (tooltip "30%"); a bait stack cut
       to 5 was topped back to 30 by `--watch`. Giving through the kit now needs the template
       write (12e8c81).
-- [ ] Selling
+- [x] Selling (`sell`, into the inventory and into the bank), checked 2026-12-24 by
+      screenshot: with no Piggy Bank in the world (the tile scan agreed) a Sunfury sold for
+      2 gold 50 silver into the inventory (a new 2-gold stack from its sample, silver 4 →
+      54); with a Money Trough carried a second sold into the bank, which read 2 gold and
+      50 silver in its 40 slots and showed them when the trough was opened in the game.
+      `sell --dry-run` is gated on the selling write as before.
 - [x] Item templates (`give`, a type change, a modifier; copy bounds 0x1C–0x138), checked
       2026-12-24 by screenshot, after the sample-table fix below: a given Wood Fishing Pole
       matches its sample word for word from 0x1C to 0x160 and shows "5% fishing power";
