@@ -62,6 +62,9 @@ var mono1462Confirmed = map[string]string{
 		"were back within 3 s; off, the store back",
 	"getranges": "2026-12-24: at 30 the maintainer mined blocks far away; off, the " +
 		"epilogue back",
+	"smart_cursor": "2026-12-24: at 10, with reach and tool reach at 75, smart cursor " +
+		"worked near and far; no stutter showed without it either (the underworld); off, " +
+		"the store back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

@@ -193,7 +193,10 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       they were back in slot 4 within 3 s. Off, `89 45 AC 8D 45 B0` back.
 - [x] tool_reach (`getranges` +0xCA, unchanged), checked 2026-12-24: at 30 the
       maintainer mined blocks far away. Off, `8D 65 F4 5E 5F` back.
-- [ ] smart_cursor
+- [x] smart_cursor (`smart_cursor` +69, unchanged; box fields 0x28..0x3C), checked
+      2026-12-24: with reach and tool reach at 75 no stutter showed even without it (in
+      the underworld, few candidate tiles), so the check is that the clamp does not break
+      the search: at 10, smart cursor worked near and far. Off, all three sites back.
 - [ ] vanity_accs
 - [ ] inventory_accs
 - [ ] ore_extract
