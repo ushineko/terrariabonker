@@ -56,6 +56,8 @@ mono1462Confirmed are the anchors whose cheat was seen working in play on
 var mono1462Confirmed = map[string]string{
 	"get_spawn_rate": "2026-12-24: at 20, away from town, hostiles rose to 20 and held; " +
 		"off, the epilogue back",
+	"trydrop": "2026-12-24: at 100, at all four CommonDrop-shaped sites, the one Hellbat " +
+		"killed dropped a Magma Stone and every Lava Slime a Slime Staff; off, all four back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

@@ -185,7 +185,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       the town only critters spawned (the game spawns no hostiles in town at any rate);
       150-odd tiles away, hostiles (Lava Slimes) rose to 20 and held at 20. Off, the
       epilogue `8D 65 F4 5E 5F` back.
-- [ ] loot
+- [x] loot (`trydrop`, four sites, all hooked), checked 2026-12-24: at 100, the one
+      spawned Hellbat killed (of three) dropped a Magma Stone and every Lava Slime killed
+      dropped a Slime Staff, both rare drops normally. Off, `8B 4E 10 89 4C 24 04` back at all four.
 - [ ] pickup
 - [ ] tool_reach
 - [ ] smart_cursor
