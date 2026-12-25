@@ -72,6 +72,10 @@ var mono1462Confirmed = map[string]string{
 	"inventory_scan": "2026-12-24: re-cut (inventory 0xE4; the stub bakes accessory 0x75 " +
 		"and type 0x64); Hermes Boots in the bag gave a sprint, the game running; off, " +
 		"the load back",
+	"grabitems_call": "2026-12-24: armed by extract --watch, one hand-mined block of a " +
+		"placed iron clump took the rest, all 10 ore back in the inventory; off, back",
+	"pick_tile": "2026-12-24: the extractor's call target, with 1.4.5.8's arguments, " +
+		"broke the clump tile by tile with the game healthy",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

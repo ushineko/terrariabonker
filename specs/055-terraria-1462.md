@@ -204,9 +204,20 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] inventory_accs (`inventory_scan` +22 re-cut; stub with accessory 0x75, type 0x64),
       checked 2026-12-24: Hermes Boots carried in the inventory (slot 26) gave the
       maintainer a sprint, the game running on. Off, `8B 00 8B 40 64` back.
-- [ ] ore_extract
+- [x] ore_extract (`grabitems_call` +21, `pick_tile` as call target, both unchanged),
+      checked 2026-12-24: 10 Iron Ore placed as a clump; with the injection on and
+      `extract --watch` running, one block mined by hand took the rest (median 0.02 s a
+      tile), all 10 ore back in the inventory and the game healthy. Off, `89 04 24 8B C0`
+      back. The injection must be on before `extract --watch` (it says so); a first
+      watcher with `--rounds 1200` ran out in seconds, before the block was mined.
 - [ ] auto_use
 - [ ] teleport
+
+Seen during phase C, not explained:
+- `extract --watch` reported the one clump twice, "9 of 9 tiles mined" at (4219, 2252)
+  and at (4219, 2251), for a clump of 10 with one mined by hand. Nothing was lost or
+  doubled (10 ore back). The detection is the watcher's own Go code, shared by every
+  build: likely two tiles counted as broken in one round.
 
 Found during phase B, fixed:
 - **Templates came from the first item of a type in the heap** (all mono builds). The game
