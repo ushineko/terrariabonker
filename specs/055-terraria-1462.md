@@ -163,7 +163,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] max_minions (`reset_minions`: maxMinions 0x408, maxTurrets 0xA70; one match),
       checked 2026-12-24: at value 5 the immediate read 5 and the maintainer had five baby
       slimes from a Slime Staff; off, the immediate read 1 again.
-- [ ] fast_place (`place`: byte-identical to 1.4.5.8, one match)
+- [x] fast_place (`place`: byte-identical to 1.4.5.8, one match), checked 2026-12-24: on,
+      the clamp read `mov edi,4` and five nops and the maintainer placed much faster; off,
+      the original ten bytes back.
 - [ ] pylons (`pylon_place`: byte-identical to 1.4.5.8, one match)
 - [ ] tool_reach, smart_cursor, ore_extract, spawn_rate, loot, vanity_accs,
       inventory_accs, pickup, auto_use, teleport (injections: no 1.4.6.2 set yet)
