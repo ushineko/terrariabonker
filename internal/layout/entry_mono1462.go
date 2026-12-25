@@ -100,7 +100,8 @@ var mono1462Entry = Entry{
 	// fishing gear; selling; projectile edits; NPC spawns.
 	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
 		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place"), CheatFeature("pylons")},
+		CheatFeature("fast_place"), CheatFeature("pylons"),
+		CheatFeature("spawn_rate")},
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.

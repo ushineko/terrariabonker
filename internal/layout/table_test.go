@@ -43,7 +43,7 @@ the same commit, with the measurement that justified it.
 */
 func TestTheTableIsFrozen(t *testing.T) {
 	sum := sha256.Sum256([]byte(fmt.Sprintf("%#v", Entries)))
-	require.Equal(t, "bd7af9bb0cb44381610f2265a2949f6fcf7de5622249e7597c27633e6525438b",
+	require.Equal(t, "43658baa0d1d9f654f0c018f55a9380763009808e3396cb1996c9641c770d046",
 		hex.EncodeToString(sum[:]), "the version table changed:\n%#v", Entries)
 }
 
@@ -273,7 +273,8 @@ func TestThe1462EntryStartsReadOnly(t *testing.T) {
 	require.Equal(t, []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates,
 		WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
 		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
-		CheatFeature("fast_place"), CheatFeature("pylons")}, e.WriteFeatures)
+		CheatFeature("fast_place"), CheatFeature("pylons"),
+		CheatFeature("spawn_rate")}, e.WriteFeatures)
 	// Its own injection set; none of its cheats is a write yet but those confirmed.
 	require.Equal(t, "mono1462", e.Injections)
 	for _, f := range []Feature{ReadPlayer, ReadInventory, ReadLocalPlayer, ReadTiles,

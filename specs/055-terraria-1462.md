@@ -181,7 +181,10 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       stub controlUseItem 0x682 and releaseUseItem 0x68F, and its displaced store
       numMinions 0x40C. No cheat of the set is a write the entry makes until it is
       confirmed below.
-- [ ] spawn_rate
+- [x] spawn_rate (`get_spawn_rate` +0x1EAA, unchanged), checked 2026-12-24: at 20, beside
+      the town only critters spawned (the game spawns no hostiles in town at any rate);
+      150-odd tiles away, hostiles (Lava Slimes) rose to 20 and held at 20. Off, the
+      epilogue `8D 65 F4 5E 5F` back.
 - [ ] loot
 - [ ] pickup
 - [ ] tool_reach

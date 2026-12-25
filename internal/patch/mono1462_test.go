@@ -48,9 +48,8 @@ func plant1462Game(t *testing.T) *game {
 }
 
 /*
-The 1.4.6.2 set is mono's but for what was re-cut, and nothing in it claims to
-have been seen working: each anchor's ledger is filled when its cheat is
-confirmed in play.
+The 1.4.6.2 set is mono's but for what was re-cut, and an anchor claims 1.4.6.2
+only once its cheat was confirmed in play.
 */
 func TestThe1462SetIsMonosButForTheRecut(t *testing.T) {
 	recut := map[string]string{
@@ -73,7 +72,11 @@ func TestThe1462SetIsMonosButForTheRecut(t *testing.T) {
 			want = patch.MustParse(s)
 		}
 		require.True(t, want.Equal(a.Pattern), "%s is %s", key, a.Pattern)
-		require.Empty(t, a.Verified, "%s claims a build before it was seen working", key)
+		if _, ok := patch.Mono1462Confirmed[key]; ok {
+			require.Equal(t, []string{layout.Build1462s27049944}, a.Verified, key)
+		} else {
+			require.Empty(t, a.Verified, "%s claims a build before it was seen working", key)
+		}
 	}
 
 	require.Len(t, patch.Mono1462Injections, len(patch.Injections))

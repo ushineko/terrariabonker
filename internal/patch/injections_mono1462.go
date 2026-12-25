@@ -1,5 +1,7 @@
 package patch
 
+import "github.com/ushineko/terrariabonker/internal/layout"
+
 /*
 The wine-mono 1.4.6.2 injection set (spec 055, phase C).
 
@@ -17,8 +19,8 @@ releaseUseItem (0x67F to 0x68F). Every offset here is the runtime's own field
 table (cmd/monofields), not a shift assumed: Player's fields did not all move
 by the same amount.
 
-No anchor is Verified: that is filled as each cheat is confirmed in play, and a
-cheat can be switched on only once the entry lists it among its writes.
+An anchor is Verified once its cheat is confirmed in play (mono1462Confirmed), and
+a cheat can be switched on only once the entry lists it among its writes.
 */
 
 // The field offsets the 1.4.6.2 stubs and displaced bytes bake.
@@ -39,8 +41,22 @@ var mono1462InjectionAnchors = func() map[string]Anchor {
 	for key, pat := range mono1462Recut {
 		out[key] = Anchor{Pattern: MustParse(pat)}
 	}
+	for key := range mono1462Confirmed {
+		a := out[key]
+		a.Verified = []string{layout.Build1462s27049944}
+		out[key] = a
+	}
 	return out
 }()
+
+/*
+mono1462Confirmed are the anchors whose cheat was seen working in play on
+1.4.6.2, each with what was seen.
+*/
+var mono1462Confirmed = map[string]string{
+	"get_spawn_rate": "2026-12-24: at 20, away from town, hostiles rose to 20 and held; " +
+		"off, the epilogue back",
+}
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.
 var mono1462Recut = map[string]string{
