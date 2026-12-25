@@ -65,6 +65,10 @@ var mono1462Confirmed = map[string]string{
 	"smart_cursor": "2026-12-24: at 10, with reach and tool reach at 75, smart cursor " +
 		"worked near and far; no stutter showed without it either (the underworld); off, " +
 		"the store back",
+	"equip_apply": "2026-12-24: Hermes Boots in a vanity slot gave no sprint off and a " +
+		"sprint on; off, the stub site and the bound back",
+	"equip_benefits": "2026-12-24: re-cut (accessory 0x75); its bound 10 to 20 with " +
+		"vanity_accs, and back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

@@ -197,7 +197,10 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       2026-12-24: with reach and tool reach at 75 no stutter showed even without it (in
       the underworld, few candidate tiles), so the check is that the clamp does not break
       the search: at 10, smart cursor worked near and far. Off, all three sites back.
-- [ ] vanity_accs
+- [x] vanity_accs (`equip_apply` +7 and +27, `equip_benefits` +48 re-cut), checked
+      2026-12-24: Hermes Boots in a vanity slot gave normal speed with the cheat off; on,
+      the stub was hooked, both bounds read 0x14, and the maintainer sprinted. Off, the
+      displaced bytes and both bounds (0x0A) back.
 - [ ] inventory_accs
 - [ ] ore_extract
 - [ ] auto_use
