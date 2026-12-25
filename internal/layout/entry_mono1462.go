@@ -101,7 +101,7 @@ var mono1462Entry = Entry{
 	WriteFeatures: []Feature{WritePlayerStats, WriteItemFields, WriteBuffs, WriteItemTemplates, WriteFishingGear, WriteSelling, WriteProjectiles, WriteNPCSpawn,
 		CheatFeature("mining"), CheatFeature("reach"), CheatFeature("max_minions"),
 		CheatFeature("fast_place"), CheatFeature("pylons"),
-		CheatFeature("spawn_rate"), CheatFeature("loot")},
+		CheatFeature("spawn_rate"), CheatFeature("loot"), CheatFeature("pickup")},
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.

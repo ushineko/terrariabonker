@@ -188,7 +188,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] loot (`trydrop`, four sites, all hooked), checked 2026-12-24: at 100, the one
       spawned Hellbat killed (of three) dropped a Magma Stone and every Lava Slime killed
       dropped a Slime Staff, both rare drops normally. Off, `8B 4E 10 89 4C 24 04` back at all four.
-- [ ] pickup
+- [x] pickup (`grabitems` +0, unchanged), checked 2026-12-24 by input and inventory reads:
+      24 acorns thrown with T and walked away from stayed on the ground over 4 s; at 10x
+      they were back in slot 4 within 3 s. Off, `89 45 AC 8D 45 B0` back.
 - [ ] tool_reach
 - [ ] smart_cursor
 - [ ] vanity_accs

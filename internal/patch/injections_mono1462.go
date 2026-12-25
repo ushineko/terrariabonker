@@ -58,6 +58,8 @@ var mono1462Confirmed = map[string]string{
 		"off, the epilogue back",
 	"trydrop": "2026-12-24: at 100, at all four CommonDrop-shaped sites, the one Hellbat " +
 		"killed dropped a Magma Stone and every Lava Slime a Slime Staff; off, all four back",
+	"grabitems": "2026-12-24: 24 thrown acorns lay out of reach for over 4 s; at 10x they " +
+		"were back within 3 s; off, the store back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.
