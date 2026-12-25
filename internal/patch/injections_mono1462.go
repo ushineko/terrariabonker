@@ -79,6 +79,10 @@ var mono1462Confirmed = map[string]string{
 	"borders_movement": "2026-12-24: re-cut (no slotsMinions; numMinions 0x40C, control " +
 		"0x682, release 0x68F); armed five times, five presses counted and five stabs " +
 		"seen; off, the 13 bytes back",
+	"trigger_ping": "2026-12-24: tightened (netMode test); a double-clicked map ping " +
+		"teleported the player there; off, the 7 bytes back",
+	"player_teleport": "2026-12-24: re-cut (0xC04 = 100, 0x474 = 4); the call target " +
+		"the map-ping stub teleported the player through",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

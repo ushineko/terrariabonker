@@ -215,7 +215,9 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       word read 0x68F; armed five times half a second apart with the shortsword held, the
       stub's counter went 0 → 5 and the maintainer saw five stabs. Off, the 13 bytes
       `8B 45 08 C7 80 0C 04 00 00 00 00 00 00` back.
-- [ ] teleport
+- [x] teleport (`trigger_ping` +0 tightened, `player_teleport` −0x32 re-cut), checked
+      2026-12-24: a double-click on the fullscreen map teleported the maintainer to the
+      ping (into lava, as it happened). Off, `8B 4D 08 89 4C 24 04` back.
 
 Seen during phase C, not explained:
 - `extract --watch` reported the one clump twice, "9 of 9 tiles mined" at (4219, 2252)
