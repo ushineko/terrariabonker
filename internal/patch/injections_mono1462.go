@@ -76,6 +76,9 @@ var mono1462Confirmed = map[string]string{
 		"placed iron clump took the rest, all 10 ore back in the inventory; off, back",
 	"pick_tile": "2026-12-24: the extractor's call target, with 1.4.5.8's arguments, " +
 		"broke the clump tile by tile with the game healthy",
+	"borders_movement": "2026-12-24: re-cut (no slotsMinions; numMinions 0x40C, control " +
+		"0x682, release 0x68F); armed five times, five presses counted and five stabs " +
+		"seen; off, the 13 bytes back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.

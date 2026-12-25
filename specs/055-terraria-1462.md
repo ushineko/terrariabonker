@@ -210,7 +210,11 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
       tile), all 10 ore back in the inventory and the game healthy. Off, `89 04 24 8B C0`
       back. The injection must be on before `extract --watch` (it says so); a first
       watcher with `--rounds 1200` ran out in seconds, before the block was mined.
-- [ ] auto_use
+- [x] auto_use (`borders_movement` +5 re-cut; displaced numMinions 0x40C; stub writes
+      controlUseItem 0x682, release word 0x68F), checked 2026-12-24: the arena's release
+      word read 0x68F; armed five times half a second apart with the shortsword held, the
+      stub's counter went 0 → 5 and the maintainer saw five stabs. Off, the 13 bytes
+      `8B 45 08 C7 80 0C 04 00 00 00 00 00 00` back.
 - [ ] teleport
 
 Seen during phase C, not explained:

@@ -103,7 +103,8 @@ var mono1462Entry = Entry{
 		CheatFeature("fast_place"), CheatFeature("pylons"),
 		CheatFeature("spawn_rate"), CheatFeature("loot"), CheatFeature("pickup"),
 		CheatFeature("tool_reach"), CheatFeature("smart_cursor"), CheatFeature("vanity_accs"),
-		CheatFeature("inventory_accs"), CheatFeature("ore_extract")},
+		CheatFeature("inventory_accs"), CheatFeature("ore_extract"),
+		CheatFeature("auto_use")},
 	Enabled: true,
 	// Player.pickSpeed 0x8E8 and blockRange 0xA08, for when the cheats that set
 	// them are re-derived.
