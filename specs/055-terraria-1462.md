@@ -191,7 +191,8 @@ the rest match once, `trigger_ping` twice, `trydrop` four times)
 - [x] pickup (`grabitems` +0, unchanged), checked 2026-12-24 by input and inventory reads:
       24 acorns thrown with T and walked away from stayed on the ground over 4 s; at 10x
       they were back in slot 4 within 3 s. Off, `89 45 AC 8D 45 B0` back.
-- [ ] tool_reach
+- [x] tool_reach (`getranges` +0xCA, unchanged), checked 2026-12-24: at 30 the
+      maintainer mined blocks far away. Off, `8D 65 F4 5E 5F` back.
 - [ ] smart_cursor
 - [ ] vanity_accs
 - [ ] inventory_accs

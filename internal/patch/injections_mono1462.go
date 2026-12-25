@@ -60,6 +60,8 @@ var mono1462Confirmed = map[string]string{
 		"killed dropped a Magma Stone and every Lava Slime a Slime Staff; off, all four back",
 	"grabitems": "2026-12-24: 24 thrown acorns lay out of reach for over 4 s; at 10x they " +
 		"were back within 3 s; off, the store back",
+	"getranges": "2026-12-24: at 30 the maintainer mined blocks far away; off, the " +
+		"epilogue back",
 }
 
 // mono1462Recut are the patterns 1.4.6.2 needed new, each unique in the game.
