@@ -194,12 +194,17 @@ A tick runs several rounds within its budget and hands results back promptly.
 The window drives this across a process boundary, where a round trip costs more
 than a round does -- so batching keeps detection tight without a timer firing at
 fifty hertz through the privileged worker.
+
+The budget is wall-clock time, so it is wide: a round costs about 20 ms under the
+race detector on a desktop, and at 50 ms a Windows CI runner fitted only one in
+(the v0.47.0 tag build). 500 ms leaves room for a runner more than ten times
+slower.
 */
 func TestATickRunsSeveralRoundsAndStopsOnAResult(t *testing.T) {
 	game, p, svc := watchingGame(t)
 	defer svc.WatchStop()
 
-	got, err := svc.WatchTick(p, false, 0, time.Second, 50*time.Millisecond)
+	got, err := svc.WatchTick(p, false, 0, time.Second, 500*time.Millisecond)
 	require.NoError(t, err)
 	require.Greater(t, got.Rounds, 1, "a tick ran a single round and went home")
 	require.Empty(t, got.Events, "a vein was taken before anything was broken")
